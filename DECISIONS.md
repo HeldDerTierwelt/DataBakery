@@ -11,6 +11,23 @@ Newest first. One entry per decision taken at a stop point.
 **Decided by:** <names>
 -->
 
+## 2026-11-29: Product groups split among the team (partly open)
+**Canvas block:** 1, 4
+**Decision:** Each team member analyses and models one or two product groups. The team has four members, so two people take two groups each and two people take one each. Proposed split; **please enter your name in an open slot**:
+
+| Slot | Groups | Revenue share | Must beat baseline (block 4) | Owner |
+|---|---|---|---|---|
+| A | 2 Rolls | 37.9 % | yes | *open* |
+| B | 3 Croissants | 15.4 % | no | *open* |
+| C | 1 Bread + 6 Seasonal bread | 11.5 % + 1.0 % | yes (1) | *open* |
+| D | 4 Confectionery + 5 Cakes | 8.0 % + 26.1 % | yes (5) | HeldDerTierwelt |
+
+Revenue shares are computed from `umsatzdaten_gekuerzt.csv` (2013-07-01 – 2018-07-31).
+**Reason:** Related products share patterns and features (bread with seasonal bread, the two sweet groups). The two single-group slots hold the largest group (Rolls) and the most variable one (Croissants, coefficient of variation 0.46), so the work is spread roughly evenly. Three of the four slots contain one of the groups 1, 2, 5 that must beat the baseline. Slot D fits the holiday feature (New Year's Eve cakes about 7× normal) and includes the open question on confectionery gaps (block 7).
+**Alternatives considered:** 2 | 5 | 1 + 6 | 3 + 4 (revenue spread more evenly, but croissants and confectionery have little in common). Three people with two groups each (the team has four members).
+**Open:** owners of slots A, B, C. Note for slot C: the last seasonal-bread entry is 2017-12-27, so validation holds only one season (Oct–Dec 2017).
+**Decided by:** HeldDerTierwelt (slot D and proposed split); other slots to be confirmed by the team
+
 ## 2026-11-27: Holiday feature with four day types
 **Canvas block:** 6, 7
 **Decision:** The holiday feature has five values: **normal day** (reference, no column of its own) and four day types:
