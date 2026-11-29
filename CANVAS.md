@@ -1,7 +1,7 @@
 # Agentic Data Science Canvas
 
 **Project:** DataBakery
-**Team:** c-avery, zzhang-90, HeldDerTierwelt
+**Team:** c-avery, zzhang-90, HeldDerTierwelt, Hyun-Jin Lee (GitHub handle tbd)
 **Version:** 2026-11-17
 
 > Owners: 👤 human decides · 🤖 agent drafts, human approves.

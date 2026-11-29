@@ -4,7 +4,7 @@ This file tells coding agents (Claude Code, Codex, Cursor, …) what this projec
 
 ## Team
 
-Christine Avery, Zhouling Zhang, Alexander Goy  
+Christine Avery, Zhouling Zhang, Alexander Goy, Hyun-Jin Lee  
 
 Responsibilites (tbd)
 ## Data
