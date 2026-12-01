@@ -17,7 +17,7 @@ Newest first. One entry per decision taken at a stop point.
 
 | Slot | Groups | Revenue share | Must beat baseline (block 4) | Owner |
 |---|---|---|---|---|
-| A | 2 Rolls | 37.9 % | yes | *open* |
+| A | 2 Rolls | 37.9 % | yes | Zhouling Zhang |
 | B | 3 Croissants | 15.4 % | no | *open* |
 | C | 1 Bread + 6 Seasonal bread | 11.5 % + 1.0 % | yes (1) | *open* |
 | D | 4 Confectionery + 5 Cakes | 8.0 % + 26.1 % | yes (5) | HeldDerTierwelt |
