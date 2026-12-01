@@ -11,6 +11,8 @@ deliberately broken data (they must fail), see test_checks_can_fail.py.
 
 import pandas as pd
 
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
 # --- Independent sources of truth (from docs/data-fact-sheet.md) -------------
 
 SALES_COLUMNS = ["id", "Datum", "Warengruppe", "Umsatz"]
@@ -284,7 +286,14 @@ def check_holiday_interactions(features: pd.DataFrame, columns: list[str], train
 def check_weekend_feature(features: pd.DataFrame, source: pd.DataFrame) -> None:
     """K20: preserve the source keys and define weekends from the calendar."""
     assert len(features) == len(source), "Weekend feature changed the row count"
-    assert list(features.columns) == ["Datum", "Warengruppe", "weekday", "is_weekend"], (
+    expected_columns = [
+        "Datum",
+        "Warengruppe",
+        "weekday",
+        *[f"weekday_{day}" for day in WEEKDAYS],
+        "is_weekend",
+    ]
+    assert list(features.columns) == expected_columns, (
         f"Unexpected weekend feature columns: {list(features.columns)}"
     )
     assert features[["Datum", "Warengruppe"]].reset_index(drop=True).equals(
@@ -304,6 +313,13 @@ def check_weekend_feature(features: pd.DataFrame, source: pd.DataFrame) -> None:
     assert features["weekday"].equals(pd.Series(expected_weekday, name="weekday")), (
         "Weekday does not match the date"
     )
+    for day in WEEKDAYS:
+        expected_one_hot = (expected_weekday == day).astype(int)
+        assert features[f"weekday_{day}"].reset_index(drop=True).equals(
+            pd.Series(expected_one_hot, name=f"weekday_{day}")
+        ), f"weekday_{day} does not match the date"
+    one_hot = features[[f"weekday_{day}" for day in WEEKDAYS]]
+    assert (one_hot.sum(axis=1) == 1).all(), "Each row must have one weekday flag"
     expected_weekend = (source["Datum"].dt.weekday >= 5).astype(int).reset_index(drop=True)
     assert features["is_weekend"].reset_index(drop=True).equals(expected_weekend), (
         "is_weekend is not 1 exactly on Saturday and Sunday"
