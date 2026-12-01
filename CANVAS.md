@@ -39,6 +39,7 @@
 - **Course presentation:** told from the manager's point of view (decision → answer → limits), with method details in the backup slides.
 
 ### 4. Success 👤
+Analysis plan: [bakery revenue forecast](issues/plan-bakery-revenue-forecast.md).
 <!-- Metric(s), the baseline to beat, what is good enough to act on. Which errors are worse than others? -->
 - **Metric:** MAPE (main), per group and overall. MAE in € as the figure the manager can picture.
 - **Baseline:** "same weekday last week" (revenue on D−7, per group).
@@ -66,6 +67,7 @@ Details: [docs/data-fact-sheet.md](docs/data-fact-sheet.md). Source: meteolytix 
 - **Sell-out signal:** none visible (no ceiling in revenue). See fact sheet §1.
 
 ### 6. Known in advance 👤
+Analysis plan: [bakery revenue forecast](issues/plan-bakery-revenue-forecast.md).
 <!-- What information is available at the moment the result is needed? Everything else is leakage. -->
 **Moment:** around 14:00 on day D−1, for day D.
 - **Sales history:** complete up to **D−2** only. Every lag or rolling feature uses data up to D−2 at the latest. D−1 (today) is incomplete, so it is never used. The baseline (D−7) is allowed.
@@ -76,6 +78,7 @@ Details: [docs/data-fact-sheet.md](docs/data-fact-sheet.md). Source: meteolytix 
 - Checks K7 and K14 guard this boundary; see the [analysis plan](issues/plan-databakery.md).
 
 ### 7. Data decisions 👤
+Analysis plan: [bakery revenue forecast](issues/plan-bakery-revenue-forecast.md).
 <!-- Joins, missing values, encodings, exclusions, each with a reason. Link the entries in DECISIONS.md. -->
 See `DECISIONS.md` (2026-11-22, /explore-data). Summarised in the [analysis plan](issues/plan-databakery.md), section "Data and known in advance".
 - **Joins:** sales ⟕ weather ⟕ Kiel Week on `Datum` (left). `KielerWoche` missing → 0.
@@ -93,6 +96,7 @@ See `DECISIONS.md` (2026-11-22, /explore-data). Summarised in the [analysis plan
 - **Question C:** "no detectable sell-out pattern in daily revenue" is reported as a limit. Once a model exists, days with actual revenue far below the forecast are listed as "possible sell-out or low demand – not distinguishable".
 
 ### 8. Checks 🤖
+Confirmed checkpoint plan: [bakery revenue forecast](issues/plan-bakery-revenue-forecast.md).
 <!-- Checkpoints and the invariants that must hold at each (row counts, keys, date ranges, IDs, baseline). Link checks/. -->
 Run with `uv run pytest checks`. Confirmed by the team on 2026-11-22.
 **Status (2026-11-22):** K1–K6 implemented and passing: [checks/invariants.py](checks/invariants.py) holds the checks, [checks/test_data_loads.py](checks/test_data_loads.py) and [checks/test_prepare.py](checks/test_prepare.py) run them on the real data, and [checks/test_checks_can_fail.py](checks/test_checks_can_fail.py) proves each one fails on deliberately broken data. They test the pipeline steps in [src/bakery_prep.py](src/bakery_prep.py). K7–K12 are still to be written, once features, baseline and model exist. K13 (added 2026-11-22 for H3) is implemented and passing: [checks/test_holidays.py](checks/test_holidays.py), with the holiday code in [src/bakery_holidays.py](src/bakery_holidays.py).

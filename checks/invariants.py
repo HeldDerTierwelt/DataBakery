@@ -277,3 +277,46 @@ def check_holiday_interactions(features: pd.DataFrame, columns: list[str], train
     assert (values.loc[train_mask].sum(axis=1) == special.astype(int)).all(), (
         "A special-day row in training has no interaction column"
     )
+
+
+# --- Weekend/weekday feature -------------------------------------------------
+
+def check_weekend_feature(features: pd.DataFrame, source: pd.DataFrame) -> None:
+    """K20: preserve the source keys and define weekends from the calendar."""
+    assert len(features) == len(source), "Weekend feature changed the row count"
+    assert list(features.columns) == ["Datum", "Warengruppe", "weekday", "is_weekend"], (
+        f"Unexpected weekend feature columns: {list(features.columns)}"
+    )
+    assert features[["Datum", "Warengruppe"]].reset_index(drop=True).equals(
+        source[["Datum", "Warengruppe"]].reset_index(drop=True)
+    ), "Weekend feature changed the source key order"
+    assert not features.duplicated(["Datum", "Warengruppe"]).any(), (
+        "Weekend feature contains duplicate date-product keys"
+    )
+    assert list(features["weekday"].cat.categories) == [
+        "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
+    ], "Weekdays are not ordered Monday to Sunday"
+    expected_weekday = pd.Categorical(
+        source["Datum"].dt.day_name(),
+        categories=["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+        ordered=True,
+    )
+    assert features["weekday"].equals(pd.Series(expected_weekday, name="weekday")), (
+        "Weekday does not match the date"
+    )
+    expected_weekend = (source["Datum"].dt.weekday >= 5).astype(int).reset_index(drop=True)
+    assert features["is_weekend"].reset_index(drop=True).equals(expected_weekend), (
+        "is_weekend is not 1 exactly on Saturday and Sunday"
+    )
+    assert set(features["is_weekend"].unique()) <= {0, 1}, "is_weekend is not binary"
+
+
+def check_weekend_feature_date_only(feature_fn, source: pd.DataFrame) -> None:
+    """The feature must not change when revenue is shuffled or removed."""
+    base = feature_fn(source)
+    shuffled = source.copy()
+    shuffled["Umsatz"] = shuffled["Umsatz"].sample(frac=1, random_state=0).to_numpy()
+    assert feature_fn(shuffled).equals(base), "Weekend feature uses revenue"
+    assert feature_fn(source.drop(columns="Umsatz")).equals(base), (
+        "Weekend feature requires the target column"
+    )
