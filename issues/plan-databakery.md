@@ -35,7 +35,7 @@ Every opening day at around 14:00, the operations manager of one bakery branch i
   - Holiday day type: normal day, open public holiday, Easter/Whit Sunday, Christmas Eve, New Year's Eve. One-hot, combined with the product group (interaction).
   - Built from the calendar only.
 - **Leakage boundary (canvas block 6):**
-  - Sales features use data up to D−2 only. The baseline D−7 is allowed.
+  - Sales features use data up to D−2 only. In the Kaggle test year no recent sales exist, so the baseline and all Kaggle models use none (DECISIONS 2026-12-06).
   - Calendar features are allowed.
   - Observed weather serves as a stand-in for the forecast, so results with weather are somewhat optimistic. One run without weather is the comparison.
 
@@ -47,7 +47,7 @@ Every opening day at around 14:00, the operations manager of one bakery branch i
 
 ## Baseline and success
 
-- **Baseline:** "same weekday last week" (revenue on D−7, same group). Fallback D−14 → D−21 → median of the group's previous season. Baseline and model are scored on identical rows.
+- **Baseline:** mean revenue per product group × weekday × month over the training period (lag-free, course week 5). Fallback for an empty cell: group × month mean, then group mean. Baseline and model are scored on identical rows. Replaces "same weekday last week" (DECISIONS 2026-12-06).
 - **Metrics:** MAPE (main), per group and overall. MAE in € as a secondary metric.
 - **Good enough:** see hypothesis 4.
 - **Segments, reported separately:** product group; weekday (Mon–Sun); December/holidays; Kiel Week; summer vs. winter. The validation year has only one Christmas, one Kiel Week, one Christmas Eve and one New Year's Eve, so these segments are single cases.
@@ -99,8 +99,8 @@ Proposed by HeldDerTierwelt on 2026-11-27; the team still has to review them. A 
 ### 6. Metrics
 | # | Check | Source of truth | Status |
 |---|---|---|---|
-| K10 | the baseline covers every eligible evaluated row; model and baseline use exactly the same rows; the fallback follows D−7 → D−14 → D−21 → previous-season median without using the current target; the MAPE definition and aggregation (overall and per group) are recorded; the baseline MAPE matches the experiment log | eligibility rule; baseline decision; experiment log | ⏳ |
-| K10b | for fixed rows, the baseline equals revenue on D−7 when available (for example, bread on 2017-08-08 equals bread on 2017-08-01); separate fixed rows exercise each fallback branch | raw sales file; fallback decision | ⏳ |
+| K10 | the baseline covers every eligible evaluated row; model and baseline use exactly the same rows; the baseline is fitted on training rows only and its fallback follows group × weekday × month → group × month → group; the MAPE definition and aggregation (overall and per group) are recorded; the baseline MAPE matches the experiment log | eligibility rule; baseline decision; experiment log | ⏳ |
+| K10b | for fixed rows, the baseline equals the training mean of that group × weekday × month, computed independently from the raw file (for example, bread on Tuesday 2017-08-08 equals the mean of all bread Tuesdays in August 2013–2016); separate fixed rows exercise each fallback branch | raw sales file; baseline decision | ⏳ |
 | K10c | MAE and MAPE are computed on the intended validation rows, with positive targets only; group-level and overall results can be reproduced from the saved predictions; the no-weather comparison uses the same rows and split | metric definition; saved prediction table; split decision | ⏳ |
 | K19 | every reported forecast range is finite and ordered (lower ≤ point forecast ≤ upper), and its construction is fitted on training data only; the range method and coverage claim are recorded before test evaluation | range definition; training-only fitted objects | ⏳ |
 

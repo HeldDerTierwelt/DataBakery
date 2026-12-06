@@ -42,7 +42,7 @@
 Analysis plan: [bakery revenue forecast](issues/plan-bakery-revenue-forecast.md).
 <!-- Metric(s), the baseline to beat, what is good enough to act on. Which errors are worse than others? -->
 - **Metric:** MAPE (main), per group and overall. MAE in € as the figure the manager can picture.
-- **Baseline:** "same weekday last week" (revenue on D−7, per group).
+- **Baseline:** mean revenue per product group × weekday × month over the training period (lag-free, so it also works for the Kaggle year; course week 5). Replaces "same weekday last week" (DECISIONS 2026-12-06).
 - **Good enough to act on:** overall MAPE at least 10% lower than the baseline (relative), **and** lower MAPE than the baseline in each of groups 1 Bread, 2 Rolls, 5 Cakes.
 - **Error cost:** treated as symmetric for now. Whether running out is worse than leftovers is an open question for the client.
 - **H3** counts as supported for a group at a median holiday ratio ≥ 1.10 on at least 13 of 17 training holidays (details in the plan).
@@ -70,7 +70,7 @@ Details: [docs/data-fact-sheet.md](docs/data-fact-sheet.md). Source: meteolytix 
 Analysis plan: [bakery revenue forecast](issues/plan-bakery-revenue-forecast.md).
 <!-- What information is available at the moment the result is needed? Everything else is leakage. -->
 **Moment:** around 14:00 on day D−1, for day D.
-- **Sales history:** complete up to **D−2** only. Every lag or rolling feature uses data up to D−2 at the latest. D−1 (today) is incomplete, so it is never used. The baseline (D−7) is allowed.
+- **Sales history:** complete up to **D−2** only. Every lag or rolling feature uses data up to D−2 at the latest. D−1 (today) is incomplete, so it is never used. In the Kaggle test year no recent sales exist at all, so the baseline and all Kaggle models use no sales history (DECISIONS 2026-12-06).
 - **Weather for D:** only a forecast exists at that moment. Observed weather serves as a stand-in for the forecast, so results with weather are **somewhat optimistic**. One model run without weather shows how much weather contributes.
 - **Calendar:** weekday, month, public and school holidays (Schleswig-Holstein), Kiel Week dates. All are known months ahead.
   - **Holiday day type** (normal day / open public holiday / Easter-Whit Sunday / Christmas Eve / New Year's Eve): built from the `holidays` package and fixed dates. Fixed years ahead, so no leakage. Built from the calendar only, never from sales. By law (LÖffZG SH § 4) the bakery may open on every public holiday except Good Friday, so all of them count as open; the bakery knows its own closures in advance. In the data, a date without sales means closed. Owner: HeldDerTierwelt (DECISIONS 2026-11-26).
@@ -85,7 +85,7 @@ See `DECISIONS.md` (2026-11-22, /explore-data). Summarised in the [analysis plan
 - **Closed days (38 dates without any row):** not predicted and not evaluated. Never added as 0.
 - **Confectionery gaps (53 open days):** treated as "not offered". The rows are left out of training and evaluation, never filled with 0.
 - **Seasonal bread:** predicted only on days it is on offer (the season start is set by the manager). In-season gaps are handled like confectionery gaps.
-- **Baseline fallback:** D−7 → D−14 → D−21 → median of the group's previous season. Model and baseline are scored on identical rows.
+- **Baseline fallback:** a group × weekday × month cell without training rows falls back to the group × month mean, then the group mean. Model and baseline are scored on identical rows (DECISIONS 2026-12-06).
 - **Missing weather:** rows are **kept**. Missing cloud cover, temperature or wind is filled with the training mean of the same calendar month; `Wetter_fehlt` = 1 flags the 12 dates (70 rows; 64 in the validation year). The same rule fills the 13 dates without weather in the test year. Decision 2026-11-24 (replaces the drop of 2026-11-22).
 - **Holiday day type:** four day types (open public holiday, Easter/Whit Sunday, Christmas Eve, New Year's Eve) plus normal day as reference; one-hot and combined with the product group (interaction). Built from the calendar only. DECISIONS 2026-11-27.
 - **Weather code:** grouped into a few classes; "missing" becomes its own class, "no notable weather". The class scheme is set at feature building.
@@ -117,7 +117,7 @@ Run with `uv run pytest checks`. Confirmed by the team on 2026-11-22.
 | K12 | outputs | weekdays ordered Monday → Sunday |
 | K13 | public holidays (`holidays` package) | 46 public holidays (SH) in the sales period; exactly the 20 known ones have sales; the other 26 are all known closed days |
 | K6b | split | 1,462 training dates and 357 validation dates (calendar days minus known closed days) |
-| K10b | baseline | for a few fixed rows, the baseline equals the revenue on D−7 looked up in the raw file |
+| K10b | baseline | for a few fixed rows, the baseline equals the training mean of that group × weekday × month, computed independently from the raw file; one row per fallback branch |
 | K14 | holiday feature | the holiday day type depends on the date only: shuffling `Umsatz` leaves it identical |
 | K15 | holiday feature | day types in training 17 / 8 / 4 / 4, in validation 3 / 2 / 1 / 1 (fixed date list); Good Friday never an open public holiday |
 | K16 | holiday feature | interaction columns: at most one 1 per row, only in the row's own group; no column always 0 |
@@ -131,6 +131,26 @@ Run with `uv run pytest checks`. Confirmed by the team on 2026-11-22.
 
 ### 9. Experiments 🤖
 <!-- Experiment cards and their status; best result so far vs. baseline. Link experiments/LOG.md. -->
+Cards adopted 2026-12-06 (DECISIONS). Results: [experiments/LOG.md](experiments/LOG.md). Best so far: none yet.
+Rules: **standard** = overall MAPE ≥ 0.5 points lower, groups 1/2/5 at most 1 point worse; **segment** = segment MAPE ≥ 5 points lower, overall at most 0.2 points worse.
+
+| # | Card | Rule | Blocked by | Status |
+|---|---|---|---|---|
+| 1 | [End-to-end baseline (mean per group × weekday × month)](issues/01-baseline.md) | — | — | open |
+| 2 | [Linear regression per group: weekday, month, trend (+ H1 run)](issues/02-linear-regression-core.md) | standard | 1 | open |
+| 3 | [Log target](issues/03-log-target.md) | standard | 2 | open |
+| 4 | [Holiday day type × group (H3)](issues/04-holidays.md) | segment | 3 | open |
+| 5 | [School holidays SH](issues/05-school-holidays.md) | standard | 3 | open |
+| 6 | [Weather (upper bound)](issues/06-weather.md) | standard | 3 | open |
+| 7 | [Kiel Week (H2)](issues/07-kiel-week.md) | segment | 3 | open |
+| 8 | [Smooth seasonality instead of month](issues/08-smooth-season.md) | standard | 3 | open |
+| 9 | [Days around holidays and closures](issues/09-days-around-holidays.md) | standard | 4 | open |
+| 10 | [Combine adopted changes](issues/10-combine.md) | not worse than best single | 4–9 | open |
+| 11 | [Gradient boosting on residuals](issues/11-boosting-residuals.md) | standard | 10 | open |
+| 12 | [Tune the boosting](issues/12-tuning.md) | standard | 11 | open |
+| 13 | [Ensemble linear + boosting](issues/13-ensemble.md) | standard | 12 | open |
+| 14 | [Forecast range (80 %)](issues/14-forecast-range.md) | coverage 75–85 % | 13 | open |
+| 15 | [Final run and Kaggle submission](issues/15-final-run.md) | — (test used once) | 14 | open |
 
 ### 10. Findings 🤖
 <!-- What we learned, how sure we are, and what the data cannot tell. -->

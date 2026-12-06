@@ -11,6 +11,20 @@ Newest first. One entry per decision taken at a stop point.
 **Decided by:** <names>
 -->
 
+## 2026-12-06: Experiment cards adopted
+**Canvas block:** 9
+**Decision:** 15 experiment cards as local files `issues/01-…` to `issues/15-…`. No card uses recent sales (lags), so every card also produces a Kaggle file. Cards 4–15 are provisional and are reviewed once the results of cards 1–3 are in. Linear regression **one model per product group**. Cards 4–9 each run against card 3 and are merged in card 10. Decision rules: **standard rule** (overall validation MAPE at least 0.5 points lower, none of groups 1, 2, 5 worse by more than 1 point) and **segment rule** for rare days (segment MAPE at least 5 points lower, overall at most 0.2 points worse).
+**Reason:** Ordered by expected gain in forecast accuracy. One validation year makes differences below about 0.5 points likely noise. Trees cannot extend a time trend into the test year, so boosting is fitted on the residuals of the linear model.
+**Alternatives considered:** a card list built on the D−7 baseline (does not work for the Kaggle year); boosting as a replacement for the linear model (trend not extrapolated); optional cards for training from 2016 and for recent sales (manager only) — left out for now; the comparison "training from 2016" decided on 2026-11-22 ("Units, trend and peaks") is therefore not planned at the moment.
+**Decided by:** HeldDerTierwelt, during /to-experiments
+
+## 2026-12-06: Baseline = mean per group × weekday × month (replaces D−7)
+**Canvas block:** 4, 6, 7
+**Decision:** The baseline is the mean `Umsatz` per product group × weekday × month over the training period (for validation: 2013-07-01 – 2017-07-31; for the Kaggle file: all data up to 2018-07-31). If a cell has no training rows: group × month mean, then group mean. It is evaluated on the validation year and also writes a Kaggle file. The success rule of block 4 (overall MAPE ≥ 10 % lower, lower in groups 1, 2, 5) now refers to this baseline. Replaces "same weekday last week" (Success criteria, 2026-11-22) and the D−7 fallback (Baseline fallback, 2026-11-22).
+**Reason:** The course (week 5, https://opencampus.gitbook.io/opencampus-machine-learning-program/courses/einfuehrung/week-05-time-series-and-intro-ml) asks for "a lag-free baseline (average per product group, weekday and month), evaluated on your validation year, plus a prediction file in the Kaggle format". In the Kaggle test year (2018-08-01 – 2019-07-31) D−7 exists for almost no day, so a D−7 baseline cannot produce the submission or be compared with the models there.
+**Alternatives considered:** D−7 with fallback (not available in the test year); two baselines, D−7 for the manager and a lag-free one for Kaggle (the team wants one baseline); median per group × weekday over the last 12 months (not the course definition). D−7 may still appear in the manager report as an extra comparison on validation.
+**Decided by:** HeldDerTierwelt
+
 ## 2026-11-29: Product groups split among the team (partly open)
 **Canvas block:** 1, 4
 **Decision:** Each team member analyses and models one or two product groups. The team has four members, so two people take two groups each and two people take one each. Proposed split; **please enter your name in an open slot**:
@@ -156,6 +170,7 @@ This replaces the three-value category (normal / open public holiday / special d
 **Decided by:** team (HeldDerTierwelt), during /explore-data
 
 ## 2026-11-22: Baseline fallback
+**Superseded** on 2026-12-06 by "Baseline = mean per group × weekday × month".
 **Canvas block:** 7, 4
 **Decision:** If D−7 is missing, use D−14, then D−21, then the group's median from its previous season.
 **Reason:** The baseline and the model must be scored on identical rows.
@@ -184,6 +199,7 @@ This replaces the three-value category (normal / open public holiday / special d
 **Decided by:** team (HeldDerTierwelt), during /grill-question
 
 ## 2026-11-22: Success criteria
+**Partly superseded** on 2026-12-06: the baseline is now the mean per group × weekday × month, not "same weekday last week".
 **Canvas block:** 4
 **Decision:** MAPE is the main metric, MAE in € is secondary. Baseline is "same weekday last week". Good enough means at least 10% lower overall MAPE than the baseline and lower MAPE in groups 1, 2 and 5. Errors are treated as symmetric until the client says otherwise. Segments: group, weekday, December/holidays, Kiel Week, summer/winter.
 **Reason:** Percentages compare small and large groups fairly, and € is concrete for the manager. Groups 1, 2 and 5 carry most of the revenue.

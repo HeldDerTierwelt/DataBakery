@@ -17,7 +17,7 @@ One entry per term, variable or code the project uses. Keep the canonical name, 
 | Expected sales value | The model's output: predicted `Umsatz` per product group for tomorrow | € | Converted to pieces once average prices per group are known. |
 | MAPE | Mean absolute percentage error: average of \|actual − predicted\| / actual | % | Main metric. Computed per group and overall. Days with zero or missing revenue are excluded (division by zero). |
 | MAE | Mean absolute error: average of \|actual − predicted\| | € | Secondary metric, easier for the manager to picture. |
-| Baseline | "Same weekday last week": the prediction for day D is the revenue of the same group on D−7 | € | The bar the model must beat (canvas block 4). |
+| Baseline | Mean revenue of the same product group, weekday and month over the training period (lag-free; DECISIONS 2026-12-06, replaces "same weekday last week") | € | The bar the model must beat (canvas block 4). |
 | Validation period | 2017-08-01 – 2018-07-31 | dates | Used for choosing and tuning models. Training data is strictly before it. |
 | `Bewoelkung` | Cloud cover, daily mean | octas, 0 (clear) – 8 (overcast) | Missing on 10 days (2017-10-30 – 11-08). Observed, not forecast. |
 | `Temperatur` | Temperature, daily mean | °C | No missing values. Observed, not forecast. |
