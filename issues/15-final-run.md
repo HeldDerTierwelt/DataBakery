@@ -12,7 +12,7 @@ Retrain the chosen model (incl. range) on training + validation (2013-07-01 – 
 Done when the submission passes K17 and K18 and the score is logged. No decision is taken after looking at the test result.
 
 ## Checks
-Must stay green: all previous. K17, K18, K20 on the final file.
+Must stay green: all previous. K17, K18, K22 on the final file.
 
 ## Blocked by
 Card 14.

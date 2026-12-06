@@ -336,3 +336,187 @@ def check_weekend_feature_date_only(feature_fn, source: pd.DataFrame) -> None:
     assert feature_fn(source.drop(columns="Umsatz")).equals(base), (
         "Weekend feature requires the target column"
     )
+
+
+# --- K6b, K8, K10, K10b, K10c, K12: baseline (card 1, issues/01-baseline.md) ----
+
+# Known after the closed-day list: 1,492 calendar days minus 30 closed days in
+# training, 365 minus 8 in validation (canvas block 8, K6b).
+TRAIN_DATES = 1462
+VAL_DATES = 357
+
+# Validation MAPE (%) of the baseline, as recorded in experiments/LOG.md
+# (card 1, first run 2026-12-06).
+BASELINE_VAL_MAPE = 22.04
+
+
+def check_split_dates(train: pd.DataFrame, val: pd.DataFrame) -> None:
+    """K6b: number of distinct dates per split."""
+    assert train["Datum"].nunique() == TRAIN_DATES, (
+        f"{train['Datum'].nunique()} training dates, expected {TRAIN_DATES}"
+    )
+    assert val["Datum"].nunique() == VAL_DATES, (
+        f"{val['Datum'].nunique()} validation dates, expected {VAL_DATES}"
+    )
+
+
+def check_no_added_rows(rows: pd.DataFrame, sales: pd.DataFrame) -> None:
+    """K8: the evaluated rows are exactly the raw sales rows of their period.
+
+    No closed date, no not-offered date x group and no zero-revenue row is added,
+    and no raw row is dropped.
+    """
+    assert not rows.duplicated(["Datum", "Warengruppe"]).any(), "Duplicated (Datum, Warengruppe)"
+    lo, hi = rows["Datum"].min(), rows["Datum"].max()
+    raw = sales[(sales["Datum"] >= lo) & (sales["Datum"] <= hi)]
+    got = set(zip(rows["Datum"], rows["Warengruppe"]))
+    exp = set(zip(raw["Datum"], raw["Warengruppe"]))
+    assert got == exp, (
+        f"{len(got - exp)} rows not in the raw sales file (added), "
+        f"{len(exp - got)} raw rows missing"
+    )
+    closed = rows["Datum"].isin(CLOSED_DAYS).sum()
+    assert closed == 0, f"{closed} rows on known closed days"
+    assert (rows["Umsatz"] > 0).all(), "Rows with revenue <= 0 (zero rows added?)"
+
+
+def check_baseline_predictions(pred: pd.DataFrame, val: pd.DataFrame) -> None:
+    """K10, part 1: one finite positive baseline value for every evaluated row."""
+    keys = ["Datum", "Warengruppe"]
+    assert len(pred) == len(val), f"{len(pred)} predictions for {len(val)} validation rows"
+    assert pred[keys].reset_index(drop=True).equals(val[keys].reset_index(drop=True)), (
+        "Predictions are not on exactly the validation rows (same order)"
+    )
+    assert pred["baseline"].notna().all(), f"{pred['baseline'].isna().sum()} rows without baseline"
+    assert (pred["baseline"] > 0).all(), "Baseline values <= 0"
+
+
+def check_baseline_training_only(predict_fn, data: pd.DataFrame) -> None:
+    """K10, part 2: changing validation revenue does not change the baseline."""
+    base = predict_fn(data)["baseline"].to_numpy()
+    changed = data.copy()
+    after = changed["Datum"] > LAST_TRAIN_DATE
+    changed.loc[after, "Umsatz"] = changed.loc[after, "Umsatz"] * 10
+    assert (predict_fn(changed)["baseline"].to_numpy() == base).all(), (
+        "Baseline changes when validation revenue changes: it uses data after the training period"
+    )
+
+
+def check_baseline_mape_logged(mape: float) -> None:
+    """K10, part 3: the baseline MAPE equals the value recorded in experiments/LOG.md."""
+    assert BASELINE_VAL_MAPE is not None, (
+        f"Baseline MAPE {mape:.2f} % not yet recorded in invariants.BASELINE_VAL_MAPE and the LOG"
+    )
+    assert round(mape, 2) == BASELINE_VAL_MAPE, (
+        f"Baseline MAPE {mape:.2f} % differs from the logged {BASELINE_VAL_MAPE} %"
+    )
+
+
+def check_baseline_fixed_rows(fit_fn, predict_fn, sales: pd.DataFrame) -> None:
+    """K10b: fixed rows against an independent calculation on the raw file.
+
+    Group x weekday x month: bread on Tuesday 2017-08-08 = mean of all bread Tuesdays in August of
+    the training period. Fallbacks (constructed rows, no such cell in training):
+    seasonal bread on Wednesday 2018-01-03 -> mean of seasonal bread in January;
+    seasonal bread on 2018-07-03 -> mean of seasonal bread over the training period.
+    """
+    train = sales[sales["Datum"] <= LAST_TRAIN_DATE]
+    d = train["Datum"]
+    g = train["Warengruppe"]
+    cases = [
+        ("2017-08-08", 1, "group_weekday_month",
+         train.loc[(g == 1) & (d.dt.month == 8) & (d.dt.day_name() == "Tuesday"), "Umsatz"]),
+        ("2018-01-03", 6, "group_month", train.loc[(g == 6) & (d.dt.month == 1), "Umsatz"]),
+        ("2018-07-03", 6, "group", train.loc[g == 6, "Umsatz"]),
+    ]
+    rows = pd.DataFrame({"Datum": pd.to_datetime([c[0] for c in cases]),
+                         "Warengruppe": [c[1] for c in cases]})
+    pred = predict_fn(fit_fn(train), rows)
+    for (date, group, level, values), (_, p) in zip(cases, pred.iterrows()):
+        assert len(values) > 0, f"No training values for {date}, group {group}"
+        assert p["level"] == level, f"{date}, group {group}: fallback level {p['level']}, expected {level}"
+        assert abs(p["baseline"] - values.mean()) < 1e-9, (
+            f"{date}, group {group}: baseline {p['baseline']:.4f}, expected {values.mean():.4f}"
+        )
+
+
+def check_metrics_reproducible(metrics: pd.DataFrame, saved: pd.DataFrame, n_val_rows: int) -> None:
+    """K10c: overall and per-group MAPE/MAE recomputed from the saved prediction file.
+
+    MAPE = mean over rows of |actual - forecast| / actual, in %, rows weighted
+    equally (as on Kaggle). Only positive targets.
+    """
+    assert len(saved) == n_val_rows, f"Saved file has {len(saved)} rows, expected {n_val_rows}"
+    assert (saved["Umsatz"] > 0).all(), "Non-positive targets in the evaluated rows"
+    err = (saved["Umsatz"] - saved["baseline"]).abs()
+    ape = err / saved["Umsatz"] * 100
+    expected = {("overall", "all"): (ape.mean(), err.mean(), len(saved))}
+    for grp, idx in saved.groupby("Warengruppe").groups.items():
+        expected[("group", str(grp))] = (ape[idx].mean(), err[idx].mean(), len(idx))
+    m = metrics.set_index(["segment", "value"])
+    for key, (mape, mae, n) in expected.items():
+        assert key in m.index, f"Metric table lacks {key}"
+        row = m.loc[key]
+        assert abs(row["MAPE"] - mape) < 1e-6, f"{key}: MAPE {row['MAPE']:.4f}, recomputed {mape:.4f}"
+        assert abs(row["MAE"] - mae) < 1e-6, f"{key}: MAE {row['MAE']:.4f}, recomputed {mae:.4f}"
+        assert row["n"] == n, f"{key}: n {row['n']}, recomputed {n}"
+
+
+def check_weekday_order(metrics: pd.DataFrame) -> None:
+    """K12: weekday rows appear Monday -> Sunday."""
+    days = list(metrics.loc[metrics["segment"] == "weekday", "value"])
+    assert days == WEEKDAYS, f"Weekday order is {days}, expected Monday -> Sunday"
+
+
+# --- Kaggle submission (K17, K18) ---------------------------------------------
+
+SUBMISSION_HEADER = "id,umsatz"
+
+
+def check_submission(path, test: pd.DataFrame) -> None:
+    """K17: the submission file has header `id,umsatz`, exactly the ids of the
+    Kaggle test file (same count, values and order, no duplicates) and finite
+    predictions > 0.
+
+    Source of truth: the Kaggle test file and the raw text of the written file.
+    Plausible revenue bounds are not agreed yet (plan K17), so not checked.
+    """
+    with open(path, encoding="utf-8") as f:
+        header = f.readline().strip()
+    assert header == SUBMISSION_HEADER, f"Header is {header!r}, expected {SUBMISSION_HEADER!r}"
+    sub = pd.read_csv(path)
+    assert len(sub) == len(test), f"{len(sub)} submission rows for {len(test)} test ids"
+    assert not sub["id"].duplicated().any(), f"{sub['id'].duplicated().sum()} duplicated ids"
+    assert (sub["id"].to_numpy() == test["id"].to_numpy()).all(), (
+        "Submission ids differ from the Kaggle test file (values or order)"
+    )
+    values = pd.to_numeric(sub["umsatz"], errors="coerce")
+    assert values.notna().all() and (values.abs() != float("inf")).all(), "Missing or infinite predictions"
+    assert (values > 0).all(), f"{(values <= 0).sum()} predictions <= 0"
+
+
+def check_test_id_encoding(test: pd.DataFrame) -> None:
+    """K18, part 1: each test id is YYMMDD + product group, matching `Datum` and
+    `Warengruppe`, and the test year starts right after the sales file."""
+    expected = pd.to_datetime(test["Datum"]).dt.strftime("%y%m%d") + test["Warengruppe"].astype(str)
+    bad = (test["id"].astype(str) != expected).sum()
+    assert bad == 0, f"{bad} test ids do not match YYMMDD + group"
+    assert pd.to_datetime(test["Datum"]).min() == LAST_DATE + pd.Timedelta(days=1), (
+        "Test period does not start the day after the last sales date"
+    )
+
+
+def check_test_predictions_use_history_only(predict_fn, sales: pd.DataFrame, test: pd.DataFrame) -> None:
+    """K18, part 2: every test row gets a forecast from the fitted rule, and the
+    forecast uses only sales up to the last sales date (rows dated later, e.g.
+    accidentally appended test-year revenue, change nothing)."""
+    base = predict_fn(sales, test)
+    assert len(base) == len(test), f"{len(base)} forecasts for {len(test)} test rows"
+    assert base["baseline"].notna().all(), f"{base['baseline'].isna().sum()} test rows without forecast"
+    fake = test[["Datum", "Warengruppe"]].copy()
+    fake["Datum"] = pd.to_datetime(fake["Datum"])
+    fake["Umsatz"] = 1e6
+    changed = pd.concat([sales, fake], ignore_index=True)
+    assert (predict_fn(changed, test)["baseline"].to_numpy() == base["baseline"].to_numpy()).all(), (
+        "Test forecast changes when revenue after the last sales date is added: it uses test-year data"
+    )

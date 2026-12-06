@@ -184,3 +184,143 @@ def test_k16_catches_always_zero_column(prepared, columns):
     extra = [*columns, "open_holiday_g6"]  # seasonal bread never sells on an open holiday
     with pytest.raises(AssertionError):
         inv.check_holiday_interactions(hol.holiday_features(prepared, extra), extra, prepared["split"] == "train")
+
+
+# --- Card 1: baseline checks ---------------------------------------------------
+
+import bakery_baseline as bl  # noqa: E402
+
+
+def _split(joined):
+    return prep.split(prep.fill_weather_gaps(joined, prep.weather_fill_values(joined)))
+
+
+def test_k6b_catches_missing_date(joined):
+    train, val = _split(joined)
+    with pytest.raises(AssertionError):
+        inv.check_split_dates(train, val[val["Datum"] != pd.Timestamp("2018-03-01")])
+
+
+def test_k8_catches_added_zero_row(joined, sales):
+    _, val = _split(joined)
+    extra = val.iloc[[0]].assign(Datum=pd.Timestamp("2017-12-25"), Umsatz=0.0)
+    with pytest.raises(AssertionError):
+        inv.check_no_added_rows(pd.concat([val, extra]), sales)
+
+
+def test_k10_catches_missing_prediction(joined):
+    _, val = _split(joined)
+    pred = val[["Datum", "Warengruppe", "Umsatz"]].assign(baseline=100.0)
+    pred.loc[pred.index[0], "baseline"] = float("nan")
+    with pytest.raises(AssertionError):
+        inv.check_baseline_predictions(pred, val)
+
+
+def test_k10_catches_leaky_baseline(joined):
+    data = prep.fill_weather_gaps(joined, prep.weather_fill_values(joined))
+
+    def leaky(d):  # fitted on all rows, incl. validation
+        _, val = prep.split(d)
+        return bl.predict(bl.fit(d), val)
+
+    with pytest.raises(AssertionError):
+        inv.check_baseline_training_only(leaky, data)
+
+
+def test_k10_catches_wrong_logged_mape(monkeypatch):
+    monkeypatch.setattr(inv, "BASELINE_VAL_MAPE", 12.34)
+    with pytest.raises(AssertionError):
+        inv.check_baseline_mape_logged(20.0)
+
+
+def test_k10b_catches_median_instead_of_mean(sales):
+    def fit_median(train):
+        t = bl.fit(train)
+        keys = ["Warengruppe", train["Datum"].dt.weekday.rename("wd"), train["Datum"].dt.month.rename("m")]
+        t["group_weekday_month"] = train.groupby(keys)["Umsatz"].median()
+        return t
+
+    with pytest.raises(AssertionError):
+        inv.check_baseline_fixed_rows(fit_median, bl.predict, sales)
+
+
+def test_k10c_catches_wrong_metric(joined):
+    data = prep.fill_weather_gaps(joined, prep.weather_fill_values(joined))
+    pred = bl.validation_predictions(data)
+    metrics = bl.metric_table(pred)
+    metrics.loc[metrics["segment"] == "overall", "MAPE"] += 1
+    with pytest.raises(AssertionError):
+        inv.check_metrics_reproducible(metrics, pred, len(pred))
+
+
+def test_k12_catches_alphabetical_weekdays(joined):
+    data = prep.fill_weather_gaps(joined, prep.weather_fill_values(joined))
+    metrics = bl.metric_table(bl.validation_predictions(data))
+    wd = metrics[metrics["segment"] == "weekday"].sort_values("value")
+    broken = pd.concat([metrics[metrics["segment"] != "weekday"], wd])
+    with pytest.raises(AssertionError):
+        inv.check_weekday_order(broken)
+
+
+# --- K17, K18: Kaggle submission (skipped without data/kaggle/test.csv) -------
+
+
+@pytest.fixture(scope="module")
+def kaggle_test():
+    if not bl.KAGGLE_TEST_FILE.exists():
+        pytest.skip(f"Kaggle test file missing: put it at {bl.KAGGLE_TEST_FILE}")
+    return bl.load_kaggle_test()
+
+
+@pytest.fixture(scope="module")
+def good_submission(sales, kaggle_test):
+    return pd.DataFrame({"id": kaggle_test["id"], "umsatz": bl.test_predictions(sales, kaggle_test)["baseline"]})
+
+
+def test_k17_catches_wrong_header(good_submission, kaggle_test, tmp_path):
+    path = tmp_path / "sub.csv"
+    good_submission.rename(columns={"umsatz": "Umsatz"}).to_csv(path, index=False)
+    with pytest.raises(AssertionError):
+        inv.check_submission(path, kaggle_test)
+
+
+def test_k17_catches_missing_id(good_submission, kaggle_test, tmp_path):
+    path = tmp_path / "sub.csv"
+    good_submission.iloc[1:].to_csv(path, index=False)
+    with pytest.raises(AssertionError):
+        inv.check_submission(path, kaggle_test)
+
+
+def test_k17_catches_duplicated_id(good_submission, kaggle_test, tmp_path):
+    path = tmp_path / "sub.csv"
+    bad = good_submission.copy()
+    bad.loc[1, "id"] = bad.loc[0, "id"]
+    bad.to_csv(path, index=False)
+    with pytest.raises(AssertionError):
+        inv.check_submission(path, kaggle_test)
+
+
+def test_k17_catches_zero_prediction(good_submission, kaggle_test, tmp_path):
+    path = tmp_path / "sub.csv"
+    bad = good_submission.copy()
+    bad.loc[0, "umsatz"] = 0.0
+    bad.to_csv(path, index=False)
+    with pytest.raises(AssertionError):
+        inv.check_submission(path, kaggle_test)
+
+
+def test_k18_catches_nine_digit_ids(kaggle_test):
+    bad = kaggle_test.copy()
+    bad["id"] = bad["Datum"].dt.strftime("%Y%m%d") + bad["Warengruppe"].astype(str)
+    with pytest.raises(AssertionError):
+        inv.check_test_id_encoding(bad)
+
+
+def test_k18_catches_forecast_using_test_year(sales, kaggle_test):
+    def leaky(s, test):
+        out = bl.predict(bl.fit(s), test)  # no cut at the last sales date
+        out.insert(0, "id", test["id"].to_numpy())
+        return out
+
+    with pytest.raises(AssertionError):
+        inv.check_test_predictions_use_history_only(leaky, sales, kaggle_test)

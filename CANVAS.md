@@ -122,8 +122,9 @@ Run with `uv run pytest checks`. Confirmed by the team on 2026-11-22.
 | K15 | holiday feature | day types in training 17 / 8 / 4 / 4, in validation 3 / 2 / 1 / 1 (fixed date list); Good Friday never an open public holiday |
 | K16 | holiday feature | interaction columns: at most one 1 per row, only in the row's own group; no column always 0 |
 | K17 | submission | header `id,umsatz`; ids exactly those of the Kaggle test file, none missing or duplicated; all values > 0 |
+| K18 | test forecast | test ids are YYMMDD + group and match `Datum`/`Warengruppe`; test year starts 2018-08-01; every test row gets a forecast; revenue dated after 2018-07-31 does not change it |
 
-**Added 2026-11-27** with the [analysis plan](issues/plan-databakery.md): K6b, K10b and K14–K17, confirmed by HeldDerTierwelt, still to be reviewed by the team. K14–K16 implemented and passing (2026-11-27): [checks/test_holiday_feature.py](checks/test_holiday_feature.py), code in [src/bakery_holidays.py](src/bakery_holidays.py), notebook [0_DataPreparation/alexander-holidays.ipynb](0_DataPreparation/alexander-holidays.ipynb). K6b, K10b and K17 not implemented yet. The checkpoints per pipeline stage, each with its source of truth, are in the plan.
+**Added 2026-11-27** with the [analysis plan](issues/plan-databakery.md): K6b, K10b and K14–K17, confirmed by HeldDerTierwelt, still to be reviewed by the team. K14–K16 implemented and passing (2026-11-27): [checks/test_holiday_feature.py](checks/test_holiday_feature.py), code in [src/bakery_holidays.py](src/bakery_holidays.py), notebook [0_DataPreparation/alexander-holidays.ipynb](0_DataPreparation/alexander-holidays.ipynb). K6b, K10b and K17 not implemented yet. **Update 2026-12-06 (card 1):** K6b, K8, K10, K10b, K10c, K12 implemented and passing ([checks/test_baseline.py](checks/test_baseline.py)); K17, K18 wait for the Kaggle test file. **Update 2026-12-06:** K17 and K18 implemented and passing (58 tests); they need `data/kaggle/test.csv` (not in the repository) and are skipped without it. Plausible revenue bounds for K17 (plan) are not agreed yet, so not checked. The checkpoints per pipeline stage, each with its source of truth, are in the plan.
 
 ---
 
@@ -131,12 +132,12 @@ Run with `uv run pytest checks`. Confirmed by the team on 2026-11-22.
 
 ### 9. Experiments 🤖
 <!-- Experiment cards and their status; best result so far vs. baseline. Link experiments/LOG.md. -->
-Cards adopted 2026-12-06 (DECISIONS). Results: [experiments/LOG.md](experiments/LOG.md). Best so far: none yet.
+Cards adopted 2026-12-06 (DECISIONS). Results: [experiments/LOG.md](experiments/LOG.md). Best so far: **baseline (card 1), validation MAPE 22.04 %**.
 Rules: **standard** = overall MAPE ≥ 0.5 points lower, groups 1/2/5 at most 1 point worse; **segment** = segment MAPE ≥ 5 points lower, overall at most 0.2 points worse.
 
 | # | Card | Rule | Blocked by | Status |
 |---|---|---|---|---|
-| 1 | [End-to-end baseline (mean per group × weekday × month)](issues/01-baseline.md) | — | — | open |
+| 1 | [End-to-end baseline (mean per group × weekday × month)](issues/01-baseline.md) | — | — | validation done (MAPE 22.04 %); Kaggle file pending |
 | 2 | [Linear regression per group: weekday, month, trend (+ H1 run)](issues/02-linear-regression-core.md) | standard | 1 | open |
 | 3 | [Log target](issues/03-log-target.md) | standard | 2 | open |
 | 4 | [Holiday day type × group (H3)](issues/04-holidays.md) | segment | 3 | open |

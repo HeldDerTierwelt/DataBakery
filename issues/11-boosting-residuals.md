@@ -13,7 +13,7 @@ Fit scikit-learn `HistGradientBoostingRegressor` on the residuals (in log space)
 Compared with card 10.
 
 ## Checks
-Must stay green: all previous, incl. K9 and K20 (the test-year level must not run away). Adds: fixed random seed; the boosting is fitted on training rows only.
+Must stay green: all previous, incl. K9 and K22 (the test-year level must not run away). Adds: fixed random seed; the boosting is fitted on training rows only.
 
 ## Blocked by
 Card 10.

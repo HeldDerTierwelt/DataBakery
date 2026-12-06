@@ -15,7 +15,7 @@ Compared with card 1. Also report whether "good enough" (canvas block 4: overall
 
 ## Checks
 Must stay green: all from card 1.
-Adds: K9 (all learned steps fitted on training only), K11 (`id` and `Umsatz` not among the inputs; feature list recorded), new **K20**: the predicted mean daily revenue per group in the test year lies within ±20 % of the last training year's mean (catches a trend that runs away when extended into the future).
+Adds: K9 (all learned steps fitted on training only), K11 (`id` and `Umsatz` not among the inputs; feature list recorded), new **K22**: the predicted mean daily revenue per group in the test year lies within ±20 % of the last training year's mean (catches a trend that runs away when extended into the future).
 
 ## Blocked by
 Card 1.
