@@ -324,3 +324,41 @@ def test_k18_catches_forecast_using_test_year(sales, kaggle_test):
 
     with pytest.raises(AssertionError):
         inv.check_test_predictions_use_history_only(leaky, sales, kaggle_test)
+
+
+# --- Card 2: linear regression checks -------------------------------------------
+
+import bakery_linear as lin  # noqa: E402
+
+
+def test_k11_catches_id_as_input(joined):
+    data = prep.fill_weather_gaps(joined, prep.weather_fill_values(joined))
+    models, _ = lin.validation_run(data)
+    with pytest.raises(AssertionError):
+        inv.check_model_inputs(models, inv.LINEAR_FEATURES + ["id"])
+
+
+def test_k11_catches_missing_feature(joined):
+    data = prep.fill_weather_gaps(joined, prep.weather_fill_values(joined))
+    models, _ = lin.validation_run(data, weekday=False)
+    with pytest.raises(AssertionError):
+        inv.check_model_inputs(models, inv.LINEAR_FEATURES)
+
+
+def test_k9_catches_fit_on_all_rows(joined):
+    data = prep.fill_weather_gaps(joined, prep.weather_fill_values(joined))
+
+    def leaky(d):  # fitted on training + validation
+        _, val = prep.split(d)
+        models = lin.fit(d)
+        return models, lin.predict(models, val)
+
+    with pytest.raises(AssertionError):
+        inv.check_model_training_only(leaky, data)
+
+
+def test_k22_catches_runaway_level(sales):
+    last = sales[sales["Datum"] >= inv.VAL_FIRST]
+    fake = last[["Warengruppe"]].assign(pred=last["Umsatz"].to_numpy() * 1.5)
+    with pytest.raises(AssertionError):
+        inv.check_test_level(fake, sales)

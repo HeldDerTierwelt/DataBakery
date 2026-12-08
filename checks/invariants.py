@@ -506,17 +506,80 @@ def check_test_id_encoding(test: pd.DataFrame) -> None:
     )
 
 
-def check_test_predictions_use_history_only(predict_fn, sales: pd.DataFrame, test: pd.DataFrame) -> None:
+def check_test_predictions_use_history_only(predict_fn, sales: pd.DataFrame, test: pd.DataFrame,
+                                            forecast: str = "baseline") -> None:
     """K18, part 2: every test row gets a forecast from the fitted rule, and the
     forecast uses only sales up to the last sales date (rows dated later, e.g.
     accidentally appended test-year revenue, change nothing)."""
     base = predict_fn(sales, test)
     assert len(base) == len(test), f"{len(base)} forecasts for {len(test)} test rows"
-    assert base["baseline"].notna().all(), f"{base['baseline'].isna().sum()} test rows without forecast"
+    assert base[forecast].notna().all(), f"{base[forecast].isna().sum()} test rows without forecast"
     fake = test[["Datum", "Warengruppe"]].copy()
     fake["Datum"] = pd.to_datetime(fake["Datum"])
     fake["Umsatz"] = 1e6
     changed = pd.concat([sales, fake], ignore_index=True)
-    assert (predict_fn(changed, test)["baseline"].to_numpy() == base["baseline"].to_numpy()).all(), (
+    assert (predict_fn(changed, test)[forecast].to_numpy() == base[forecast].to_numpy()).all(), (
         "Test forecast changes when revenue after the last sales date is added: it uses test-year data"
     )
+
+
+# --- K9, K11, K22: linear regression per group (card 2) ------------------------
+
+# Feature list of card 2 (issues/02-linear-regression-core.md), written out:
+# weekday one-hot with Monday as reference, month one-hot with January as
+# reference, and a linear time trend.
+LINEAR_FEATURES = (
+    [f"weekday_{d}" for d in WEEKDAYS[1:]]
+    + [f"month_{m}" for m in range(2, 13)]
+    + ["trend"]
+)
+FORBIDDEN_INPUTS = {"id", "Umsatz", "Datum", "Warengruppe"}
+# K22: predicted mean revenue per group in the test year within +-20 % of the
+# actual mean in the last labelled year (2017-08-01 - 2018-07-31).
+LEVEL_TOLERANCE = 0.20
+
+
+def check_model_inputs(models: dict, expected: list[str]) -> None:
+    """K11: each group's model uses exactly the agreed features; no id, target or raw key."""
+    assert not FORBIDDEN_INPUTS & set(expected), f"Forbidden inputs in the feature list: {FORBIDDEN_INPUTS & set(expected)}"
+    for group, model in models.items():
+        names = list(model.feature_names_in_)
+        assert names == expected, f"Group {group}: features {names}, expected {expected}"
+
+
+def check_model_training_only(run_fn, data: pd.DataFrame) -> None:
+    """K9: changing validation revenue and covariates leaves the fitted
+    coefficients and the validation forecasts unchanged.
+
+    `run_fn(data)` must return (models per group, validation forecast table).
+    """
+    models, pred = run_fn(data)
+    changed = data.copy()
+    after = changed["Datum"] > LAST_TRAIN_DATE
+    changed.loc[after, "Umsatz"] = changed.loc[after, "Umsatz"] * 10
+    numeric = [c for c in changed.select_dtypes("number").columns if c not in ("id", "Warengruppe", "Umsatz")]
+    changed.loc[after, numeric] = changed.loc[after, numeric] + 100
+    models2, pred2 = run_fn(changed)
+    for group in models:
+        assert (models[group].coef_ == models2[group].coef_).all() and \
+            models[group].intercept_ == models2[group].intercept_, (
+            f"Group {group}: coefficients change when validation data changes"
+        )
+    assert (pred["pred"].to_numpy() == pred2["pred"].to_numpy()).all(), (
+        "Validation forecasts change when validation revenue or covariates change"
+    )
+
+
+def check_test_level(test_pred: pd.DataFrame, sales: pd.DataFrame, forecast: str = "pred") -> None:
+    """K22: per group, mean forecast in the test year within +-20 % of the actual
+    mean revenue in the last labelled year (catches a trend that runs away)."""
+    last_year = sales[(sales["Datum"] >= VAL_FIRST) & (sales["Datum"] <= VAL_LAST)]
+    actual = last_year.groupby("Warengruppe")["Umsatz"].mean()
+    predicted = test_pred.groupby("Warengruppe")[forecast].mean()
+    for group, level in actual.items():
+        assert group in predicted.index, f"No test forecast for group {group}"
+        ratio = predicted[group] / level
+        assert abs(ratio - 1) <= LEVEL_TOLERANCE, (
+            f"Group {group}: test-year forecast mean {predicted[group]:.1f} is {ratio:.2f} x "
+            f"the last year's mean {level:.1f} (allowed {1 - LEVEL_TOLERANCE:.2f}-{1 + LEVEL_TOLERANCE:.2f})"
+        )

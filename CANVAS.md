@@ -132,13 +132,13 @@ Run with `uv run pytest checks`. Confirmed by the team on 2026-11-22.
 
 ### 9. Experiments 🤖
 <!-- Experiment cards and their status; best result so far vs. baseline. Link experiments/LOG.md. -->
-Cards adopted 2026-12-06 (DECISIONS). Results: [experiments/LOG.md](experiments/LOG.md). Best so far: **baseline (card 1), validation MAPE 22.04 %**.
+Cards adopted 2026-12-06 (DECISIONS). Results: [experiments/LOG.md](experiments/LOG.md). Best so far: **card 2, linear regression per group, validation MAPE 19.88 %** (baseline 22.04 %).
 Rules: **standard** = overall MAPE ≥ 0.5 points lower, groups 1/2/5 at most 1 point worse; **segment** = segment MAPE ≥ 5 points lower, overall at most 0.2 points worse.
 
 | # | Card | Rule | Blocked by | Status |
 |---|---|---|---|---|
-| 1 | [End-to-end baseline (mean per group × weekday × month)](issues/01-baseline.md) | — | — | validation done (MAPE 22.04 %); Kaggle file pending |
-| 2 | [Linear regression per group: weekday, month, trend (+ H1 run)](issues/02-linear-regression-core.md) | standard | 1 | open |
+| 1 | [End-to-end baseline (mean per group × weekday × month)](issues/01-baseline.md) | — | — | done (MAPE 22.04 %, Kaggle file written) |
+| 2 | [Linear regression per group: weekday, month, trend (+ H1 run)](issues/02-linear-regression-core.md) | standard | 1 | adopted (MAPE 19.88 %) |
 | 3 | [Log target](issues/03-log-target.md) | standard | 2 | open |
 | 4 | [Holiday day type × group (H3)](issues/04-holidays.md) | segment | 3 | open |
 | 5 | [School holidays SH](issues/05-school-holidays.md) | standard | 3 | open |
