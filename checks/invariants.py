@@ -9,6 +9,7 @@ The tests in this folder call them on the real data (they must pass) and on
 deliberately broken data (they must fail), see test_checks_can_fail.py.
 """
 
+import numpy as np
 import pandas as pd
 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -561,8 +562,9 @@ def check_model_training_only(run_fn, data: pd.DataFrame) -> None:
     changed.loc[after, numeric] = changed.loc[after, numeric] + 100
     models2, pred2 = run_fn(changed)
     for group in models:
-        assert (models[group].coef_ == models2[group].coef_).all() and \
-            models[group].intercept_ == models2[group].intercept_, (
+        m1 = getattr(models[group], "regressor_", models[group])  # unwrap a log-target model
+        m2 = getattr(models2[group], "regressor_", models2[group])
+        assert (m1.coef_ == m2.coef_).all() and m1.intercept_ == m2.intercept_, (
             f"Group {group}: coefficients change when validation data changes"
         )
     assert (pred["pred"].to_numpy() == pred2["pred"].to_numpy()).all(), (
@@ -582,4 +584,48 @@ def check_test_level(test_pred: pd.DataFrame, sales: pd.DataFrame, forecast: str
         assert abs(ratio - 1) <= LEVEL_TOLERANCE, (
             f"Group {group}: test-year forecast mean {predicted[group]:.1f} is {ratio:.2f} x "
             f"the last year's mean {level:.1f} (allowed {1 - LEVEL_TOLERANCE:.2f}-{1 + LEVEL_TOLERANCE:.2f})"
+        )
+
+
+# --- K23: level column `level_2015` (card 2b) ----------------------------------
+
+LEVEL_STEP_FIRST = pd.Timestamp("2015-07-01")
+
+
+def check_level_step(feature_fn, rows: pd.DataFrame) -> None:
+    """K23: `level_2015` is 0 before 2015-07-01 and 1 from that date on, and it
+    depends on the date only (shuffling `Umsatz` leaves it unchanged).
+
+    `feature_fn(rows)` must return a feature table with a `level_2015` column.
+    """
+    level = feature_fn(rows)["level_2015"]
+    expected = (rows["Datum"] >= LEVEL_STEP_FIRST).astype(int)
+    wrong = (level.to_numpy() != expected.to_numpy()).sum()
+    assert wrong == 0, f"`level_2015` wrong on {wrong} rows (must be 1 exactly from {LEVEL_STEP_FIRST.date()})"
+    assert set(level.unique()) == {0, 1}, "`level_2015` must take both values 0 and 1 in these rows"
+    shuffled = rows.copy()
+    shuffled["Umsatz"] = shuffled["Umsatz"].sample(frac=1, random_state=0).to_numpy()
+    assert (feature_fn(shuffled)["level_2015"].to_numpy() == level.to_numpy()).all(), (
+        "`level_2015` changes when revenue is shuffled: it must come from the date only"
+    )
+
+
+# --- K24: forecasts on the € scale (card 3, log target) --------------------------
+
+SCALE_RANGE = (0.5, 2.0)  # mean forecast per group vs. training mean
+
+
+def check_forecast_scale(pred: pd.DataFrame, train: pd.DataFrame, forecast: str = "pred") -> None:
+    """K24: every forecast is finite and > 0, and per group the mean forecast lies
+    within 0.5-2 x the training mean revenue (catches log values left in the output)."""
+    values = pred[forecast]
+    assert np.isfinite(values).all(), f"{(~np.isfinite(values)).sum()} forecasts are not finite"
+    assert (values > 0).all(), f"{(values <= 0).sum()} forecasts are <= 0"
+    level = train.groupby("Warengruppe")["Umsatz"].mean()
+    mean_pred = pred.groupby("Warengruppe")[forecast].mean()
+    for group, train_mean in level.items():
+        ratio = mean_pred[group] / train_mean
+        assert SCALE_RANGE[0] <= ratio <= SCALE_RANGE[1], (
+            f"Group {group}: mean forecast {mean_pred[group]:.2f} is {ratio:.2f} x the training mean "
+            f"{train_mean:.1f}: not on the euro scale?"
         )

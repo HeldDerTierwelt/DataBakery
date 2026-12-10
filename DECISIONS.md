@@ -11,6 +11,20 @@ Newest first. One entry per decision taken at a stop point.
 **Decided by:** <names>
 -->
 
+## 2026-12-10: `level_2015` replaces the linear trend
+**Canvas block:** 9
+**Decision:** The level of the linear model is the yes/no column `level_2015` (1 from 2015-07-01), not the straight time trend. New current best: card 2b `level_2015`, validation MAPE 19.67 % (baseline 22.04 %, card 2 19.88 %). Later cards (from card 3) use weekday + month + `level_2015`.
+**Reason:** Both alternatives beat "no trend" by the standard rule; they differ by only 0.21 points. `level_2015` keeps the level close to the actual one in the validation year and in the Kaggle year (Rolls +2 % vs. −8 % with the trend) and does not extrapolate. Leakage review: calendar-only, fitted on training only; a step date chosen from training data alone (2015-03-01) gives 19.74 %, so looking at the validation year adds only 0.07 points.
+**Alternatives considered:** straight trend (card 2; keeps falling into the future); no trend (level too high, like the baseline); another step date such as 2016-05-01 (best on validation, but choosing it would be tuning on validation).
+**Decided by:** HeldDerTierwelt
+
+## 2026-12-10: Card 2b — trend variants, "no trend" is the default
+**Canvas block:** 7, 9
+**Decision:** New card 2b compares, on the existing validation year only (train 2013-07-01 – 2017-07-31, validation 2017-08-01 – 2018-07-31): baseline (card 1), linear with trend (card 2), linear **without trend**, linear with a yes/no column `level_2015` (1 from 2015-07-01) instead of the trend. "Without trend" is the default; the trend or the `level_2015` column is adopted only if it beats "without trend" by the standard rule (overall at least 0.5 points lower, none of Bread, Rolls, Cakes more than 1 point worse). Card 2 stays adopted by its own rule; card 2b decides which trend form later cards build on. Kaggle scores are not used for the choice.
+**Reason:** Kaggle scores reported by the team: baseline 19.512 %, card 2 23.153 %. Yearly means show a step down in 2015/16 and a flat level afterwards, not a steady decline, so a straight trend keeps pulling the forecast down. The `level_2015` date was chosen after looking at the data (incl. the validation year), so it carries selection bias; the 0.5-point margin against the simpler "no trend" guards against that.
+**Alternatives considered:** training on the last 2 years only (month effects from only two cases each); recent years weighted higher; a second validation year (team chose the existing year only).
+**Decided by:** HeldDerTierwelt
+
 ## 2026-12-06: Experiment cards adopted
 **Canvas block:** 9
 **Decision:** 15 experiment cards as local files `issues/01-…` to `issues/15-…`. No card uses recent sales (lags), so every card also produces a Kaggle file. Cards 4–15 are provisional and are reviewed once the results of cards 1–3 are in. Linear regression **one model per product group**. Cards 4–9 each run against card 3 and are merged in card 10. Decision rules: **standard rule** (overall validation MAPE at least 0.5 points lower, none of groups 1, 2, 5 worse by more than 1 point) and **segment rule** for rare days (segment MAPE at least 5 points lower, overall at most 0.2 points worse).

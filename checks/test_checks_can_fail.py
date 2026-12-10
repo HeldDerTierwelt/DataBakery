@@ -362,3 +362,65 @@ def test_k22_catches_runaway_level(sales):
     fake = last[["Warengruppe"]].assign(pred=last["Umsatz"].to_numpy() * 1.5)
     with pytest.raises(AssertionError):
         inv.check_test_level(fake, sales)
+
+
+# --- Card 2b: level column ------------------------------------------------------
+
+
+def test_k23_catches_wrong_step_date(joined):
+    train, _ = prep.split(joined)
+
+    def one_year_late(rows):
+        return pd.DataFrame({"level_2015": (rows["Datum"] >= "2016-07-01").astype(int)}, index=rows.index)
+
+    with pytest.raises(AssertionError):
+        inv.check_level_step(one_year_late, train)
+
+
+def test_k23_catches_level_from_revenue(joined):
+    train, _ = prep.split(joined)
+
+    def from_revenue(rows):  # "high level" read off the sales instead of the date
+        return pd.DataFrame({"level_2015": (rows["Umsatz"] < rows["Umsatz"].median()).astype(int)}, index=rows.index)
+
+    with pytest.raises(AssertionError):
+        inv.check_level_step(from_revenue, train)
+
+
+# --- Card 3: forecasts on the € scale (K24) ------------------------------------
+
+import numpy as np  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def scale_case(joined):
+    train, val = prep.split(joined)
+    pred = val[["Warengruppe"]].assign(pred=val["Umsatz"].to_numpy())  # perfect € forecast
+    return train, pred
+
+
+def test_k24_catches_log_values(scale_case):
+    train, pred = scale_case
+    with pytest.raises(AssertionError):
+        inv.check_forecast_scale(pred.assign(pred=np.log(pred["pred"])), train)
+
+
+def test_k24_catches_zero_forecast(scale_case):
+    train, pred = scale_case
+    bad = pred.copy()
+    bad.iloc[0, bad.columns.get_loc("pred")] = 0.0
+    with pytest.raises(AssertionError):
+        inv.check_forecast_scale(bad, train)
+
+
+def test_k24_catches_infinite_forecast(scale_case):
+    train, pred = scale_case
+    bad = pred.copy()
+    bad.iloc[0, bad.columns.get_loc("pred")] = np.inf
+    with pytest.raises(AssertionError):
+        inv.check_forecast_scale(bad, train)
+
+
+def test_k24_passes_on_euro_forecast(scale_case):
+    train, pred = scale_case
+    inv.check_forecast_scale(pred, train)
