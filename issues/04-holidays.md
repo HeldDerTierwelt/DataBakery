@@ -13,7 +13,7 @@ Add the holiday day types (open public holiday, Easter/Whit Sunday, Christmas Ev
 Segment: the 7 validation dates with a holiday day type (3 / 2 / 1 / 1). Single cases, so report the result as a hint.
 
 ## Checks
-Must stay green: all previous, incl. K14–K16. Adds: the test-year rows get the correct day types (Reformation Day 2018-10-31 and 1 May 2019 are open public holidays).
+Must stay green: all previous, incl. K14–K16. Adds: the test-year rows get the correct day types (K26). *Corrected 2026-12-10:* Reformation Day 2018-10-31 and 1 May 2019 are not in the Kaggle test file (shop closed), so they are not checked; K26 checks the 8 holiday-type dates that are in the file and that Good Friday is absent.
 
 ## Blocked by
 Card 3.

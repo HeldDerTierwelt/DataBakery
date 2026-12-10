@@ -648,6 +648,8 @@ MODEL_RUNS = {
                            "submission": "card_02b/trend_level_2015_submission.csv"},
     "card_03":            {"settings": dict(trend="step_2015", log_target=True), "mape": 18.73,
                            "submission": "card_03/log_target_submission.csv"},
+    "card_04":            {"settings": dict(trend="step_2015", log_target=True, holidays=True), "mape": 18.26,
+                           "submission": "card_04/holidays_submission.csv"},
 }
 
 
@@ -669,4 +671,34 @@ def check_saved_submission(path, fresh: pd.DataFrame, test: pd.DataFrame, foreca
     diff = (saved - current.loc[saved.index]).abs() / current.loc[saved.index]
     assert (diff < 1e-9).all(), (
         f"{path}: {(diff >= 1e-9).sum()} values differ from the current code (max {diff.max():.2%}); re-run the notebook"
+    )
+
+
+# --- K26, K11: holiday day types in the model (card 4) --------------------------
+
+HOLIDAY_COLUMNS = ["open_holiday", "easter_whit_sunday", "christmas_eve", "new_years_eve"]
+
+# Source of truth: the calendar of the Kaggle year (dates looked up independently:
+# German Unity Day, Easter, Ascension, Whitsun 2019; Christmas Eve, New Year's Eve 2018).
+TEST_YEAR_DAY_TYPES = {
+    "2018-10-03": "open_holiday", "2018-12-24": "christmas_eve", "2018-12-31": "new_years_eve",
+    "2019-04-21": "easter_whit_sunday", "2019-04-22": "open_holiday", "2019-05-30": "open_holiday",
+    "2019-06-09": "easter_whit_sunday", "2019-06-10": "open_holiday",
+}
+GOOD_FRIDAY_TEST_YEAR = pd.Timestamp("2019-04-19")
+
+# Columns per group: a day type is used only if the group sold on it in training.
+# Seasonal bread (6) never sold on an open public holiday or on Easter/Whit Sunday.
+HOLIDAY_COLUMNS_PER_GROUP = {g: HOLIDAY_COLUMNS for g in (1, 2, 3, 4, 5)} | {6: ["christmas_eve", "new_years_eve"]}
+
+
+def check_test_year_day_types(day_type_fn, test: pd.DataFrame) -> None:
+    """K26: in the Kaggle test file exactly the 8 known dates have a holiday day type,
+    each the expected one; Good Friday (closed by law) is not in the file."""
+    dates = test["Datum"].drop_duplicates().sort_values().reset_index(drop=True)
+    assert GOOD_FRIDAY_TEST_YEAR not in set(dates), "Good Friday 2019-04-19 is in the test file (bakery closed by law)"
+    types = pd.Series(day_type_fn(dates).to_numpy(), index=dates)
+    found = {d.strftime("%Y-%m-%d"): t for d, t in types.items() if t != "normal"}
+    assert found == TEST_YEAR_DAY_TYPES, (
+        f"Test-year day types differ.\n  expected: {TEST_YEAR_DAY_TYPES}\n  found:    {found}"
     )

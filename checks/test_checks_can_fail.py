@@ -463,3 +463,31 @@ def test_k25_passes_on_current_file(fresh_submission, kaggle_test, tmp_path):
     path = tmp_path / "sub.csv"
     lin.write_submission(fresh_submission, path)
     inv.check_saved_submission(path, fresh_submission, kaggle_test)
+
+
+# --- Card 4: holiday day types (K26, K11 per group) -----------------------------
+
+import bakery_holidays as hol  # noqa: E402
+
+
+def test_k26_catches_missed_holiday(kaggle_test):
+    def without_ascension(dates):
+        out = hol.day_type(dates)
+        return out.where(pd.Series(pd.to_datetime(dates)).dt.strftime("%Y-%m-%d").to_numpy() != "2019-05-30", "normal")
+
+    with pytest.raises(AssertionError):
+        inv.check_test_year_day_types(without_ascension, kaggle_test)
+
+
+def test_k26_catches_good_friday_in_file(kaggle_test):
+    extra = kaggle_test.iloc[[0]].assign(Datum=inv.GOOD_FRIDAY_TEST_YEAR)
+    with pytest.raises(AssertionError):
+        inv.check_test_year_day_types(hol.day_type, pd.concat([kaggle_test, extra]))
+
+
+def test_k11_catches_unused_holiday_column(joined):
+    data = prep.fill_weather_gaps(joined, prep.weather_fill_values(joined))
+    models, _ = lin.validation_run(data, trend="step_2015", log_target=True, holidays=True)
+    base = [f for f in inv.LINEAR_FEATURES if f != "trend"] + ["level_2015"]
+    with pytest.raises(AssertionError):  # seasonal bread must not get the open-holiday column
+        inv.check_model_inputs({6: models[6]}, base + inv.HOLIDAY_COLUMNS)
