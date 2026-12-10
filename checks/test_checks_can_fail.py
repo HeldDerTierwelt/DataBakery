@@ -424,3 +424,42 @@ def test_k24_catches_infinite_forecast(scale_case):
 def test_k24_passes_on_euro_forecast(scale_case):
     train, pred = scale_case
     inv.check_forecast_scale(pred, train)
+
+
+# --- K10d, K25: logged model results and saved Kaggle files ---------------------
+
+
+def test_k10d_catches_changed_result():
+    with pytest.raises(AssertionError):
+        inv.check_model_mape_logged("card_03", 18.80)
+
+
+def test_k10d_catches_unlogged_run():
+    with pytest.raises(AssertionError):
+        inv.check_model_mape_logged("card_99", 18.73)
+
+
+@pytest.fixture(scope="module")
+def fresh_submission(sales, kaggle_test):
+    return lin.test_predictions(sales, kaggle_test, trend="step_2015", log_target=True)
+
+
+def test_k25_catches_stale_file(fresh_submission, kaggle_test, tmp_path):
+    path = tmp_path / "sub.csv"
+    stale = fresh_submission.assign(pred=fresh_submission["pred"] * 1.01)  # e.g. written by older code
+    lin.write_submission(stale, path)
+    with pytest.raises(AssertionError):
+        inv.check_saved_submission(path, fresh_submission, kaggle_test)
+
+
+def test_k25_catches_missing_row(fresh_submission, kaggle_test, tmp_path):
+    path = tmp_path / "sub.csv"
+    lin.write_submission(fresh_submission.iloc[1:], path)
+    with pytest.raises(AssertionError):
+        inv.check_saved_submission(path, fresh_submission, kaggle_test)
+
+
+def test_k25_passes_on_current_file(fresh_submission, kaggle_test, tmp_path):
+    path = tmp_path / "sub.csv"
+    lin.write_submission(fresh_submission, path)
+    inv.check_saved_submission(path, fresh_submission, kaggle_test)

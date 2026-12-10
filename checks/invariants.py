@@ -9,6 +9,8 @@ The tests in this folder call them on the real data (they must pass) and on
 deliberately broken data (they must fail), see test_checks_can_fail.py.
 """
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -629,3 +631,42 @@ def check_forecast_scale(pred: pd.DataFrame, train: pd.DataFrame, forecast: str 
             f"Group {group}: mean forecast {mean_pred[group]:.2f} is {ratio:.2f} x the training mean "
             f"{train_mean:.1f}: not on the euro scale?"
         )
+
+
+# --- K10d, K25: logged model results and saved Kaggle files ---------------------
+
+# Source of truth: validation MAPE (%) as recorded in experiments/LOG.md, and the
+# Kaggle file each card's notebook saved. Change a value only together with a LOG entry.
+MODEL_RUNS = {
+    "card_02":            {"settings": dict(trend="linear"), "mape": 19.88,
+                           "submission": "card_02/linear_submission.csv"},
+    "card_02b_with_trend": {"settings": dict(trend="linear"), "mape": 19.88,
+                           "submission": "card_02b/trend_with_trend_submission.csv"},
+    "card_02b_no_trend":  {"settings": dict(trend="none"), "mape": 22.07,
+                           "submission": "card_02b/trend_no_trend_submission.csv"},
+    "card_02b_level_2015": {"settings": dict(trend="step_2015"), "mape": 19.67,
+                           "submission": "card_02b/trend_level_2015_submission.csv"},
+    "card_03":            {"settings": dict(trend="step_2015", log_target=True), "mape": 18.73,
+                           "submission": "card_03/log_target_submission.csv"},
+}
+
+
+def check_model_mape_logged(name: str, mape: float) -> None:
+    """K10d: a model card's validation MAPE equals the value recorded in experiments/LOG.md."""
+    assert name in MODEL_RUNS, f"Run {name!r} has no logged MAPE in invariants.MODEL_RUNS (add it with its LOG entry)"
+    logged = MODEL_RUNS[name]["mape"]
+    assert round(mape, 2) == logged, f"{name}: validation MAPE {mape:.2f} % differs from the logged {logged} %"
+
+
+def check_saved_submission(path, fresh: pd.DataFrame, test: pd.DataFrame, forecast: str = "pred") -> None:
+    """K25: the saved Kaggle file has the Kaggle format (K17) and equals the forecast
+    the current code produces for the same test rows (catches a stale file)."""
+    assert Path(path).exists(), f"Saved Kaggle file missing: {path} (run the card's notebook)"
+    check_submission(path, test)
+    saved = pd.read_csv(path).set_index("id")["umsatz"]
+    current = fresh.set_index("id")[forecast]
+    assert saved.index.sort_values().equals(current.index.sort_values()), f"{path}: ids differ from the current forecast"
+    diff = (saved - current.loc[saved.index]).abs() / current.loc[saved.index]
+    assert (diff < 1e-9).all(), (
+        f"{path}: {(diff >= 1e-9).sum()} values differ from the current code (max {diff.max():.2%}); re-run the notebook"
+    )
