@@ -13,12 +13,12 @@ from dateutil.easter import easter
 def public_holidays_sh(start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
     """Public holidays in Schleswig-Holstein between start and end (both included).
 
-    Returns one row per holiday with the columns `Datum` and `Feiertag` (German name).
+    Returns one row per holiday with the columns `Datum` and `holiday` (English name).
     """
     years = range(start.year, end.year + 1)
-    calendar = holidays.Germany(subdiv="SH", years=years, language="de")
+    calendar = holidays.Germany(subdiv="SH", years=years, language="en_US")
 
-    rows = [{"Datum": pd.Timestamp(day), "Feiertag": name} for day, name in calendar.items()]
+    rows = [{"Datum": pd.Timestamp(day), "holiday": name} for day, name in calendar.items()]
     table = pd.DataFrame(rows).sort_values("Datum").reset_index(drop=True)
     in_period = (table["Datum"] >= start) & (table["Datum"] <= end)
     return table[in_period].reset_index(drop=True)
@@ -32,10 +32,10 @@ def special_days(start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
     for year in range(start.year, end.year + 1):
         easter_sunday = pd.Timestamp(easter(year))
         rows += [
-            {"Datum": easter_sunday, "Feiertag": "Ostersonntag"},
-            {"Datum": easter_sunday + pd.Timedelta(days=49), "Feiertag": "Pfingstsonntag"},
-            {"Datum": pd.Timestamp(year, 12, 24), "Feiertag": "Heiligabend"},
-            {"Datum": pd.Timestamp(year, 12, 31), "Feiertag": "Silvester"},
+            {"Datum": easter_sunday, "holiday": "Easter Sunday"},
+            {"Datum": easter_sunday + pd.Timedelta(days=49), "holiday": "Whit Sunday"},
+            {"Datum": pd.Timestamp(year, 12, 24), "holiday": "Christmas Eve"},
+            {"Datum": pd.Timestamp(year, 12, 31), "holiday": "New Year's Eve"},
         ]
     table = pd.DataFrame(rows).sort_values("Datum").reset_index(drop=True)
     in_period = (table["Datum"] >= start) & (table["Datum"] <= end)
@@ -48,13 +48,13 @@ def special_days(start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
 DAY_TYPES = ["normal", "open_holiday", "easter_whit_sunday", "christmas_eve", "new_years_eve"]
 
 # The only public holiday on which a bakery must stay closed (LÖffZG SH § 4 Abs. 1).
-CLOSED_BY_LAW = "Karfreitag"
+CLOSED_BY_LAW = "Good Friday"
 
 SPECIAL_DAY_TYPES = {
-    "Ostersonntag": "easter_whit_sunday",
-    "Pfingstsonntag": "easter_whit_sunday",
-    "Heiligabend": "christmas_eve",
-    "Silvester": "new_years_eve",
+    "Easter Sunday": "easter_whit_sunday",
+    "Whit Sunday": "easter_whit_sunday",
+    "Christmas Eve": "christmas_eve",
+    "New Year's Eve": "new_years_eve",
 }
 
 
@@ -71,11 +71,11 @@ def day_type(dates: pd.Series) -> pd.Series:
     start, end = dates.min(), dates.max()
 
     public = public_holidays_sh(start, end)
-    public = public[public["Feiertag"] != CLOSED_BY_LAW]
+    public = public[public["holiday"] != CLOSED_BY_LAW]
     special = special_days(start, end)
 
     lookup = {day: "open_holiday" for day in public["Datum"]}
-    for day, name in zip(special["Datum"], special["Feiertag"]):
+    for day, name in zip(special["Datum"], special["holiday"]):
         lookup[day] = SPECIAL_DAY_TYPES[name]
 
     return dates.map(lookup).fillna("normal").rename("day_type")
