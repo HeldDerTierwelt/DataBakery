@@ -79,3 +79,15 @@ One entry per run that counts. Never delete entries; mark superseded ones.
 **Kaggle submission:** `3_Model/output/card_04/holidays_submission.csv`. Not submitted.
 **Verdict:** **adopted** by the segment rule (holiday segment −14.54 ≥ 5 points; overall −0.48, i.e. better, not worse by more than 0.2). New best: **18.26 %**. The segment has 7 dates, so the size of the gain is a hint, not proof; the overall gain is supported by the bootstrap.
 **Commit:** the commit "Card 4: holiday day types per product group" (sha in `git log`).
+
+## 2026-12-14: Card 7 — Zhouling, Kiel Week on Card 4
+
+**Change vs. previous best:** add only the published-date `KielerWoche` flag to Card 4. Keep weekday, month, level step, holiday day types and log revenue. Compare Card 4 plus the flag against Card 4 without it; Card 1 is the original benchmark.
+**Config:** one deterministic linear regression per product group; same training cut-off (2017-07-31) and validation rows for all three models.
+**Validation result (Card 1 / Card 4 / Card 7):** overall MAPE 22.04% / 18.26% / 18.19%; overall MAE €37.38 / €31.72 / €31.47. Kiel Week MAPE 19.35% / 23.21% / 19.78% on 45 rows across 9 days; Kiel Week MAE €43.50 / €58.79 / €46.15.
+**By group, MAPE (Card 1 / Card 4 / Card 7):** Bread 19.91 / 18.10 / 18.09; Rolls 18.87 / 13.26 / 13.02; Croissants 21.03 / 18.29 / 18.10; Confectionery 25.66 / 23.10 / 23.20; Cakes 19.68 / 13.63 / 13.64; Seasonal bread 54.31 / 49.47 / 49.47. The [saved comparison](../3_Model/output/card_07/kiel_week_metrics.csv) also includes weekday, December/holidays and summer/winter.
+**Validity verdict: pass.** 138 checks passed; the notebook ran top to bottom. Checked the new calendar flag against the nine expected 2019 dates, the fitted feature lists, identical validation rows, training-only fitting and local submission format. There is only one validation event, so repeatability across years is unknown.
+**Question verdict under the original rule: did not qualify for adoption.** Kiel Week MAPE improved by 3.43 points versus Card 4, short of the required 5; overall MAPE improved by 0.06 points, so the guardrail passed. Card 7 also remained 0.43 points worse than Card 1 during Kiel Week. This experiment does not establish a causal or sell-out effect.
+**Selection after review:** Zhouling chose Card 7 as the current best because it improved both overall and Kiel Week MAPE versus Card 4. This is a one-off exception, not evidence that the small overall gain is reliable or that the original rule passed.
+**Local Kaggle forecast:** [Card 7 submission CSV](../3_Model/output/card_07/kiel_week_submission.csv), 1,830 predictions; not uploaded. No Kaggle score entered the decision.
+**Commit:** find "Card 7: test Zhouling's Kiel Week flag" in Git history.

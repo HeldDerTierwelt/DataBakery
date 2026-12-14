@@ -138,7 +138,7 @@ Run with `uv run pytest checks`. Confirmed by the team on 2026-11-22.
 
 ### 9. Experiments 🤖
 <!-- Experiment cards and their status; best result so far vs. baseline. Link experiments/LOG.md. -->
-Cards adopted 2026-12-06 (DECISIONS). Results: [experiments/LOG.md](experiments/LOG.md). Best so far: **card 4, linear regression per group on log revenue (weekday, month, `level_2015`, holiday day types), validation MAPE 18.26 %** (baseline 22.04 %; card 3 18.73 %). "Good enough" (block 4) is met on validation since card 3.
+Cards adopted 2026-12-06 (DECISIONS). Results: [experiments/LOG.md](experiments/LOG.md). Current best by observed overall validation MAPE: **Card 7 (Card 4 plus Kiel Week), 18.19%** (Card 4: 18.26%; baseline: 22.04%). Zhouling chose Card 7 as an exception after seeing the results; the original segment rule was not met. "Good enough" (block 4) is met on validation since card 3.
 Rules: **standard** = overall MAPE ≥ 0.5 points lower, groups 1/2/5 at most 1 point worse; **segment** = segment MAPE ≥ 5 points lower, overall at most 0.2 points worse.
 
 | # | Card | Rule | Blocked by | Status |
@@ -150,7 +150,7 @@ Rules: **standard** = overall MAPE ≥ 0.5 points lower, groups 1/2/5 at most 1 
 | 4 | [Holiday day type × group (H3)](issues/04-holidays.md) | segment | 3 | adopted (MAPE 18.26 %; holiday dates 27.1 vs. 41.7 %) |
 | 5 | [School holidays SH](issues/05-school-holidays.md) | standard | 3 | open |
 | 6 | [Weather (upper bound)](issues/06-weather.md) | standard | 3 | open |
-| 7 | [Kiel Week (H2)](issues/07-kiel-week.md) | segment | 3 | open |
+| 7 | [Kiel Week (H2), Zhouling](issues/07-kiel-week.md) | segment | 4 | current best by Zhouling's exception; original rule missed (Kiel Week −3.43 points, overall −0.06 points) |
 | 8 | [Smooth seasonality instead of month](issues/08-smooth-season.md) | standard | 3 | open |
 | 9 | [Days around holidays and closures](issues/09-days-around-holidays.md) | standard | 4 | open |
 | 10 | [Combine adopted changes](issues/10-combine.md) | not worse than best single | 4–9 | open |

@@ -41,12 +41,13 @@ def test_k9_training_only(prepared):
     inv.check_model_training_only(lin.validation_run, prepared)
 
 
-def test_k10c_metrics_reproducible(run, tmp_path):
+def test_k10c_metrics_reproducible(run, sales, tmp_path):
     pred = run[1]
     path = tmp_path / "pred.csv"
     pred.to_csv(path, index=False)
     saved = pd.read_csv(path, parse_dates=["Datum"]).rename(columns={"pred": "baseline"})
-    inv.check_metrics_reproducible(bl.metric_table(pred, forecast="pred"), saved, len(prep.split(pred)[1]))
+    validation = sales.loc[sales["Datum"].between(inv.VAL_FIRST, inv.VAL_LAST)]
+    inv.check_metrics_reproducible(bl.metric_table(pred, forecast="pred"), saved, validation)
 
 
 def test_k12_weekday_order(run):

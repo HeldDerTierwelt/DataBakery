@@ -33,8 +33,8 @@ def test_k6b_split_dates(split_data):
 
 def test_k8_no_added_rows(split_data, sales):
     train, val = split_data
-    inv.check_no_added_rows(train, sales)
-    inv.check_no_added_rows(val, sales)
+    inv.check_no_added_rows(train, sales, validation=False)
+    inv.check_no_added_rows(val, sales, validation=True)
 
 
 def test_k10_baseline_covers_validation(val_pred, split_data):
@@ -53,11 +53,12 @@ def test_k10b_fixed_rows(sales):
     inv.check_baseline_fixed_rows(bl.fit, bl.predict, sales)
 
 
-def test_k10c_metrics_reproducible(val_pred, split_data, tmp_path):
+def test_k10c_metrics_reproducible(val_pred, sales, tmp_path):
     path = tmp_path / "pred.csv"
     val_pred.to_csv(path, index=False)
     saved = pd.read_csv(path, parse_dates=["Datum"])
-    inv.check_metrics_reproducible(bl.metric_table(val_pred), saved, len(split_data[1]))
+    validation = sales.loc[sales["Datum"].between(inv.VAL_FIRST, inv.VAL_LAST)]
+    inv.check_metrics_reproducible(bl.metric_table(val_pred), saved, validation)
 
 
 def test_k12_weekday_order(val_pred):

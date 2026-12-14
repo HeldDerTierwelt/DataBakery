@@ -11,6 +11,19 @@ Newest first. One entry per decision taken at a stop point.
 **Decided by:** <names>
 -->
 
+## 2026-12-14: Zhouling selects Card 7 as current best after validation
+
+**Canvas block:** 9
+**Decision:** Use Card 7 as the current best model by observed overall validation MAPE. This is a one-off exception after seeing the results, not a change to the original segment rule or a final Kaggle selection.
+**Reason:** Overall MAPE improved from 18.26% to 18.19% (0.06 percentage points using unrounded values), and Kiel Week MAPE improved by 3.43 points. The latter is below the pre-specified 5-point cutoff. The overall difference is small, and only one Kiel Week was evaluated.
+**Decided by:** Zhouling Zhang.
+
+## 2026-12-14: Zhouling takes Card 7 — Kiel Week
+
+**Canvas block:** 9
+**Decision:** Zhouling Zhang tests Card 4 with and without the Kiel Week calendar flag. Use Card 4 for the segment adoption rule and report Card 1 on the same validation rows.
+**Reason:** The assignment asks whether one change improves the best existing linear model. Card 4 already includes holiday day types; keep them unchanged in both versions.
+
 ## 2026-12-10: `level_2015` replaces the linear trend
 **Canvas block:** 9
 **Decision:** The level of the linear model is the yes/no column `level_2015` (1 from 2015-07-01), not the straight time trend. New current best: card 2b `level_2015`, validation MAPE 19.67 % (baseline 22.04 %, card 2 19.88 %). Later cards (from card 3) use weekday + month + `level_2015`.

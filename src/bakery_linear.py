@@ -44,7 +44,7 @@ def feature_names(weekday: bool = True, trend: str = "linear", holidays: bool = 
 
 
 def make_features(rows: pd.DataFrame, weekday: bool = True, trend: str = "linear",
-                  holidays: bool = False) -> pd.DataFrame:
+                  holidays: bool = False, *, kiel_week_dates: pd.Series | None = None) -> pd.DataFrame:
     """Feature table from the date only, same index as `rows`."""
     d = rows["Datum"]
     out = pd.DataFrame(index=rows.index)
@@ -59,7 +59,10 @@ def make_features(rows: pd.DataFrame, weekday: bool = True, trend: str = "linear
         types = hol.day_type(d).to_numpy()
         for t in HOLIDAY_COLUMNS:
             out[t] = (types == t).astype(int)
-    return out[feature_names(weekday, trend, holidays)]
+    features = out[feature_names(weekday, trend, holidays)].copy()
+    if kiel_week_dates is not None:
+        features["KielerWoche"] = d.isin(kiel_week_dates).astype(int)
+    return features
 
 
 def _new_model(log_target: bool):
@@ -69,7 +72,8 @@ def _new_model(log_target: bool):
 
 
 def fit(train: pd.DataFrame, weekday: bool = True, trend: str = "linear",
-        log_target: bool = False, holidays: bool = False) -> dict:
+        log_target: bool = False, holidays: bool = False, *,
+        kiel_week_dates: pd.Series | None = None) -> dict:
     """One linear regression per product group, fitted on the given rows.
 
     With holidays, a day-type column that is always 0 in a group's training rows
@@ -77,7 +81,7 @@ def fit(train: pd.DataFrame, weekday: bool = True, trend: str = "linear",
     """
     models = {}
     for group, rows in train.groupby("Warengruppe"):
-        X = make_features(rows, weekday, trend, holidays)
+        X = make_features(rows, weekday, trend, holidays, kiel_week_dates=kiel_week_dates)
         unused = [c for c in HOLIDAY_COLUMNS if c in X and X[c].sum() == 0]
         models[group] = _new_model(log_target).fit(X.drop(columns=unused), rows["Umsatz"])
     return models
@@ -92,11 +96,11 @@ def _settings(models: dict) -> tuple[bool, str, bool]:
     return weekday, trend, holidays
 
 
-def predict(models: dict, rows: pd.DataFrame) -> pd.DataFrame:
+def predict(models: dict, rows: pd.DataFrame, *, kiel_week_dates: pd.Series | None = None) -> pd.DataFrame:
     """Forecast `pred` for each row with its group's model. Same order as `rows`."""
     weekday, trend, holidays = _settings(models)
     out = rows[[c for c in ["id", "Datum", "Warengruppe", "Umsatz"] if c in rows]].reset_index(drop=True)
-    features = make_features(out, weekday, trend, holidays)
+    features = make_features(out, weekday, trend, holidays, kiel_week_dates=kiel_week_dates)
     out["pred"] = float("nan")
     for group, idx in out.groupby("Warengruppe").groups.items():
         model = models[group]
@@ -105,19 +109,21 @@ def predict(models: dict, rows: pd.DataFrame) -> pd.DataFrame:
 
 
 def validation_run(data: pd.DataFrame, weekday: bool = True, trend: str = "linear",
-                   log_target: bool = False, holidays: bool = False):
+                   log_target: bool = False, holidays: bool = False, *,
+                   kiel_week_dates: pd.Series | None = None):
     """Fit on the training period; return (models, forecasts for every validation row)."""
     train, val = prep.split(data)
-    models = fit(train, weekday, trend, log_target, holidays)
-    return models, predict(models, val)
+    models = fit(train, weekday, trend, log_target, holidays, kiel_week_dates=kiel_week_dates)
+    return models, predict(models, val, kiel_week_dates=kiel_week_dates)
 
 
 def test_predictions(sales: pd.DataFrame, test: pd.DataFrame, weekday: bool = True,
                      trend: str = "linear", log_target: bool = False,
-                     holidays: bool = False) -> pd.DataFrame:
+                     holidays: bool = False, *, kiel_week_dates: pd.Series | None = None) -> pd.DataFrame:
     """Kaggle test year: same model, fitted on all sales up to the last sales date."""
     history = sales[sales["Datum"] <= bl.LAST_SALES_DATE]
-    return predict(fit(history, weekday, trend, log_target, holidays), test)
+    models = fit(history, weekday, trend, log_target, holidays, kiel_week_dates=kiel_week_dates)
+    return predict(models, test, kiel_week_dates=kiel_week_dates)
 
 
 def write_submission(pred: pd.DataFrame, path) -> pd.DataFrame:

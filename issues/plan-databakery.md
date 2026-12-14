@@ -1,6 +1,6 @@
 # Analysis plan: DataBakery
 
-**Version:** 2026-11-27 · **Status:** draft v1. The checkpoints were confirmed by HeldDerTierwelt; the team still has to review them. Team members add their own features and the checks that go with them (see "Open questions").
+**Plan version:** 2026-11-27 · **Checkpoint review:** 2026-12-14. The team agreed to the replacement checks for K4, K5, K8, K9, K10 and K10c. The local Kaggle test file is now available; the full check suite passed (135 passed, none skipped). No Kaggle submission or leaderboard evaluation was performed.
 **Sources:** the canvas, the decision log and the glossary as of 2026-11-27. Terms follow the glossary.
 
 ## Decision and questions
@@ -44,6 +44,7 @@ Every opening day at around 14:00, the operations manager of one bakery branch i
 - **By time:** training 2013-07-01 – 2017-07-31, validation 2017-08-01 – 2018-07-31.
 - **Tuning and model choice:** on the validation period only. Learned steps (filling, scaling, encoding) are fitted on training only.
 - **Test period:** 2018-08-01 – 2019-07-31 (Kaggle). Used **once**, for the final estimate. No decision is taken after looking at test results.
+- **Local Kaggle input:** `data/kaggle/test.csv` contains 1,830 prediction rows across 355 dates. It supplies the date, product group and ID, not actual revenue. The IDs are seven digits (`YYMMDD` + group). Each team member keeps a local copy; Git ignores the download folder. Format and feature checks on this input do not measure forecast accuracy.
 
 ## Baseline and success
 
@@ -54,7 +55,7 @@ Every opening day at around 14:00, the operations manager of one bakery branch i
 
 ## Checkpoints
 
-Proposed by HeldDerTierwelt on 2026-11-27; the team still has to review them. A check is marked ✅ only when it is implemented, run with `pytest checks`, and its failure test has been seen to fail for the intended reason. “Planned” means the rule is agreed in principle but is not yet implemented and verified.
+**Verified** means the applicable automated checks ran, including deliberate bad-data cases. **Partial** means the listed coverage is verified but part of the checkpoint remains open. **Conditional** means the check is implemented but needs an input not available in this checkout. **Deferred** means the check belongs to a later experiment or a feature not currently used.
 
 ### 1. Load (raw sales)
 | # | Check | Source of truth | Status |
@@ -66,16 +67,16 @@ Proposed by HeldDerTierwelt on 2026-11-27; the team still has to review them. A 
 ### 2. Merge and weather fill
 | # | Check | Source of truth | Status |
 |---|---|---|---|
-| K4 | row count and (`Datum`, `Warengruppe`) keys unchanged; `KielerWoche` ∈ {0, 1}; value 1 occurs on exactly 223 sales rows spanning 45 dates | sales file; Kiel Week file | ✅ |
-| K5 | no row lost; no required weather value remains missing; exactly the 12 known sales dates / 70 rows are flagged; measured values are unchanged; each filled value equals the training-period monthly mean; changing post-training weather does not change fill values | raw weather; fixed gap-date list; independently calculated training-month means; perturbation test | ⏳ |
+| K4 | Exactly the original date × product group keys, without duplicates; every flag matches the Kiel Week date list, not just the totals (223 sales rows, 45 dates) | Raw sales keys and raw Kiel Week calendar | ✅ Verified |
+| K5 | No row lost; 12 dates / 70 rows flagged; measured values unchanged; filled cells match independent monthly means on training sales dates, counting each day once; changing later weather cannot change the fill values | Raw sales dates and raw weather; fixed gap-date list; validation-weather perturbation | ✅ Verified |
 | K13 | 46 public holidays in the sales period; exactly the 20 known ones have sales; the other 26 are known closed days | fixed date list; independent calculation of 2026-11-22 | ✅ |
 
 ### 3. Features
 
 | # | Check | Source of truth | Status |
 |---|---|---|---|
-| K7 | no sales-history feature for D uses revenue newer than D−2. Test: change every target value after D−2, including D−1 and D, and all history features for D stay unchanged; include lag, rolling, expanding and seasonal-history features | leakage boundary (canvas block 6) | ⏳ |
-| K8 | feature data preserves the raw row eligibility: no closed date is added, no not-offered date × group is added, no zero-revenue row is invented, and (`Datum`, `Warengruppe`) remains unique; the agreed confectionery and seasonal-bread exclusions are unchanged | K1–K3; not-offered decision in `DECISIONS.md` | ⏳ |
+| K7 | No sales-history feature for D uses revenue newer than D−2. If such a feature is introduced, change all newer revenue and verify it stays unchanged | Leakage boundary (canvas block 6) | Deferred: current models are lag-free |
+| K8 | Exactly the eligible raw sales keys in each agreed split, including its first and last eligible dates; no added closed or not-offered rows, duplicate keys or zero revenue | Raw sales and fixed split dates; not-offered decision | ✅ Verified |
 | K14 | the holiday day type depends on the date only: shuffling `Umsatz` leaves the column identical | leakage boundary (canvas block 6) | ✅ |
 | K15 | holiday day types in training 17 / 8 / 4 / 4 and in validation 3 / 2 / 1 / 1 (open public holiday / Easter-Whit Sunday / Christmas Eve / New Year's Eve), as a fixed date list. Good Friday is never an open public holiday | decision log 2026-11-26/27; LÖffZG SH § 4 | ✅ |
 | K16 | holiday interaction columns: at most one 1 per row, only in the row's own product group; no column that is always 0 | definition of the interaction | ✅ |
@@ -85,24 +86,24 @@ Proposed by HeldDerTierwelt on 2026-11-27; the team still has to review them. A 
 | # | Check | Source of truth | Status |
 |---|---|---|---|
 | K6 | training < 2017-08-01; validation = 2017-08-01 – 2018-07-31; no test-year date anywhere | split decision | ✅ |
-| K6b | 1,462 training dates and 357 validation dates (calendar days minus known closed days) | calendar + closed-day list | ⏳ |
-| K9 | every learned step (imputation, scaling, encoding, feature selection and model fitting) uses training rows only. Test: change validation targets and covariates, refit from the unchanged training data, and compare fitted parameters and selected columns | split decision; fitted pipeline parameters | ⏳ |
+| K6b | 1,462 training dates and 357 validation dates (calendar days minus known closed days) | Calendar + closed-day list | ✅ Verified |
+| K9 | Change validation targets and inputs separately. Neither may change fitted parameters or selected columns. Only target changes must also leave forecasts unchanged. Extend fitted-state checks when new learned preprocessing is introduced | Fixed split and unchanged training data; fitted model parameters and columns; K5 verifies weather filling separately | ✅ Verified for current models |
 
 ### 5. Predictions
 | # | Check | Source of truth | Status |
 |---|---|---|---|
-| K11 | `id`, `Umsatz`, and any target-derived validation/test value are absent from model inputs; the final feature list is recorded and checked against the leakage boundary | decision log; feature list; leakage boundary | ⏳ |
-| K17 | submission header is exactly `id,umsatz`; the complete `id` series is identical to the Kaggle test file in count, values and order; ids are unique; predictions are finite, non-negative and within the agreed plausible revenue bounds | Kaggle test file; sample submission; target domain bounds | ⏳ |
-| K18 | all test rows can be transformed with the same fitted feature pipeline without using test targets; no required feature is unexpectedly missing; known calendar features include the agreed 2018–2019 holiday rules | Kaggle test file; training-fitted pipeline; calendar source | ⏳ |
-| K12 | weekday summaries and other ordered outputs use Monday → Sunday, never alphabetical order | project convention; output schema | ⏳ |
+| K11 | Fitted models use exactly the agreed feature columns, excluding raw keys and target; review new feature definitions against the leakage boundary | Agreed feature list and leakage boundary | ✅ Verified for current models |
+| K17 | Project-generated CSV has header `id,umsatz`, exactly the original test IDs in order, and finite, strictly positive forecasts | Kaggle test file; project export format; forecast domain | ✅ Verified locally; Kaggle header acceptance and further plausible bounds still open |
+| K18 | Test IDs encode the original date and group; every test row gets a forecast; appending later sales does not alter it; holiday flags match the test-year calendar (K26) | Kaggle test file, training cutoff and fixed calendar dates | ✅ Verified with the downloaded test file |
+| K12 | Weekday summaries use Monday → Sunday, never alphabetical order | Project convention | ✅ Verified |
 
 ### 6. Metrics
 | # | Check | Source of truth | Status |
 |---|---|---|---|
-| K10 | the baseline covers every eligible evaluated row; model and baseline use exactly the same rows; the baseline is fitted on training rows only and its fallback follows group × weekday × month → group × month → group; the MAPE definition and aggregation (overall and per group) are recorded; the baseline MAPE matches the experiment log | eligibility rule; baseline decision; experiment log | ⏳ |
-| K10b | for fixed rows, the baseline equals the training mean of that group × weekday × month, computed independently from the raw file (for example, bread on Tuesday 2017-08-08 equals the mean of all bread Tuesdays in August 2013–2016); separate fixed rows exercise each fallback branch | raw sales file; baseline decision | ⏳ |
-| K10c | MAE and MAPE are computed on the intended validation rows, with positive targets only; group-level and overall results can be reproduced from the saved predictions; the no-weather comparison uses the same rows and split | metric definition; saved prediction table; split decision | ⏳ |
-| K19 | every reported forecast range is finite and ordered (lower ≤ point forecast ≤ upper), and its construction is fitted on training data only; the range method and coverage claim are recorded before test evaluation | range definition; training-only fitted objects | ⏳ |
+| K10 | Every eligible row gets a finite, positive baseline forecast; validation revenue cannot influence the baseline; the reported baseline MAPE matches the logged result | Validation keys, training cutoff, recorded baseline; K10b independently checks the formula | ✅ Verified |
+| K10b | Check a fixed forecast against the raw training mean for the same group, weekday and month; use separate fixed cases to check both fallback levels | Raw sales file and baseline decision | ✅ Verified |
+| K10c | Match saved prediction keys and actual revenues to the raw validation rows, then independently recompute overall and per-group MAE and MAPE; apply the same rows and split to the future weather/no-weather comparison | Raw validation sales, fixed split dates and metric definitions | Partial: baseline and linear-model metric checks verified; weather comparison deferred |
+| K19 | Check finite, ordered range endpoints, verify the fit uses training only, and measure validation coverage before test evaluation | Training residuals, actual validation revenue and forecast-range experiment rule | Deferred: forecast-range experiment |
 
 ## Out of scope
 
@@ -119,6 +120,7 @@ Proposed by HeldDerTierwelt on 2026-11-27; the team still has to review them. A 
 - **Team:** the class scheme for `Wettercode`.
 - **Team:** predict `Umsatz` or log(`Umsatz`)?
 - **Team:** threshold for "far below the forecast" (possible sell-out days), once a model exists.
-- **Team:** review and approve the revised checkpoints, especially K7–K11 and the MAPE aggregation rule.
+- **Team:** decide whether to add plausible submission revenue bounds beyond strictly positive, finite forecasts.
 - **Client:** average prices per group; current baking practice; whether running out is worse than leftovers; currency; the February confectionery peaks; why confectionery is absent on some open days and whether those days truly mean “not offered”; the branch location.
-- **Check:** whether the Kaggle test file has rows on Reformation Day (2018-10-31) and on 1 May 2019. Both count as open public holidays.
+- **Resolved:** the downloaded test file has no rows on Reformation Day (2018-10-31) or 1 May 2019. Neither date needs a submission row.
+- **Team:** confirm the header Kaggle requires before the final upload. The downloaded sample uses `id,Umsatz`; the project exporter and K17 currently use `id,umsatz`. The local check does not establish that Kaggle accepts both.

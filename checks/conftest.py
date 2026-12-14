@@ -24,5 +24,15 @@ def raw_sales_data_lines() -> int:
 
 
 @pytest.fixture(scope="session")
-def joined(sales) -> pd.DataFrame:
-    return prep.join(sales, prep.load_weather(), prep.load_kiwo())
+def weather() -> pd.DataFrame:
+    return prep.load_weather()
+
+
+@pytest.fixture(scope="session")
+def kiwo() -> pd.DataFrame:
+    return prep.load_kiwo()
+
+
+@pytest.fixture(scope="session")
+def joined(sales, weather, kiwo) -> pd.DataFrame:
+    return prep.join(sales, weather, kiwo)

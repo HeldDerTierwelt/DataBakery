@@ -94,13 +94,20 @@ def check_calendar(sales: pd.DataFrame) -> None:
 
 # --- K4: joins ---------------------------------------------------------------
 
-def check_join(joined: pd.DataFrame, sales: pd.DataFrame) -> None:
+def check_join(joined: pd.DataFrame, sales: pd.DataFrame, kiwo: pd.DataFrame) -> None:
     assert len(joined) == len(sales), (
         f"Join changed the row count: {len(sales)} -> {len(joined)} (duplicate keys on the right side?)"
     )
     assert not joined.duplicated(["Datum", "Warengruppe"]).any(), "Join created duplicate (Datum, Warengruppe)"
+    keys = ["Datum", "Warengruppe"]
+    assert set(joined[keys].itertuples(index=False, name=None)) == set(
+        sales[keys].itertuples(index=False, name=None)
+    ), "Joined sales keys differ from the raw sales file"
     values = set(joined["KielerWoche"].unique())
     assert values <= {0, 1}, f"KielerWoche has values other than 0/1: {values}"
+    assert joined["KielerWoche"].eq(joined["Datum"].isin(kiwo["Datum"]).astype(int)).all(), (
+        "Kiel Week flags differ from the raw event calendar"
+    )
     kw = joined[joined["KielerWoche"] == 1]
     assert len(kw) == KIWO_ROWS, f"{len(kw)} Kiel Week rows, expected {KIWO_ROWS}"
     assert kw["Datum"].nunique() == KIWO_DATES, f"{kw['Datum'].nunique()} Kiel Week dates, expected {KIWO_DATES}"
@@ -140,6 +147,22 @@ def check_fill_values_training_only(fill_values_fn, joined: pd.DataFrame) -> Non
     assert fill_values_fn(shifted).equals(base), (
         "Fill values change when validation weather changes: they use data after the training period"
     )
+
+
+def check_weather_fill_means(filled, joined, sales, weather) -> None:
+    """Compare filled cells with means from the raw weather on training sales dates."""
+    training_dates = sales.loc[sales["Datum"].between(FIRST_DATE, LAST_TRAIN_DATE), "Datum"]
+    daily = weather.loc[weather["Datum"].isin(training_dates)].set_index("Datum")
+    assert daily.index.is_unique, "Reference weather must contain one row per date"
+    for column in WEATHER_REQUIRED:
+        missing = joined[column].isna()
+        months = joined.loc[missing, "Datum"].dt.month
+        expected = [daily.loc[daily.index.month == month, column].mean() for month in months.unique()]
+        by_month = dict(zip(months.unique(), expected))
+        np.testing.assert_allclose(
+            filled.loc[missing, column], months.map(by_month),
+            err_msg=f"Filled {column} differs from the raw training monthly mean",
+        )
 
 
 # --- K6: time split ----------------------------------------------------------
@@ -363,15 +386,15 @@ def check_split_dates(train: pd.DataFrame, val: pd.DataFrame) -> None:
     )
 
 
-def check_no_added_rows(rows: pd.DataFrame, sales: pd.DataFrame) -> None:
+def check_no_added_rows(rows: pd.DataFrame, sales: pd.DataFrame, *, validation: bool) -> None:
     """K8: the evaluated rows are exactly the raw sales rows of their period.
 
     No closed date, no not-offered date x group and no zero-revenue row is added,
     and no raw row is dropped.
     """
     assert not rows.duplicated(["Datum", "Warengruppe"]).any(), "Duplicated (Datum, Warengruppe)"
-    lo, hi = rows["Datum"].min(), rows["Datum"].max()
-    raw = sales[(sales["Datum"] >= lo) & (sales["Datum"] <= hi)]
+    lo, hi = (VAL_FIRST, VAL_LAST) if validation else (FIRST_DATE, LAST_TRAIN_DATE)
+    raw = sales[sales["Datum"].between(lo, hi)]
     got = set(zip(rows["Datum"], rows["Warengruppe"]))
     exp = set(zip(raw["Datum"], raw["Warengruppe"]))
     assert got == exp, (
@@ -390,7 +413,7 @@ def check_baseline_predictions(pred: pd.DataFrame, val: pd.DataFrame) -> None:
     assert pred[keys].reset_index(drop=True).equals(val[keys].reset_index(drop=True)), (
         "Predictions are not on exactly the validation rows (same order)"
     )
-    assert pred["baseline"].notna().all(), f"{pred['baseline'].isna().sum()} rows without baseline"
+    assert np.isfinite(pred["baseline"]).all(), "Missing or infinite baseline forecasts"
     assert (pred["baseline"] > 0).all(), "Baseline values <= 0"
 
 
@@ -443,13 +466,17 @@ def check_baseline_fixed_rows(fit_fn, predict_fn, sales: pd.DataFrame) -> None:
         )
 
 
-def check_metrics_reproducible(metrics: pd.DataFrame, saved: pd.DataFrame, n_val_rows: int) -> None:
+def check_metrics_reproducible(metrics: pd.DataFrame, saved: pd.DataFrame, validation: pd.DataFrame) -> None:
     """K10c: overall and per-group MAPE/MAE recomputed from the saved prediction file.
 
     MAPE = mean over rows of |actual - forecast| / actual, in %, rows weighted
     equally (as on Kaggle). Only positive targets.
     """
-    assert len(saved) == n_val_rows, f"Saved file has {len(saved)} rows, expected {n_val_rows}"
+    check_baseline_predictions(saved, validation)
+    np.testing.assert_allclose(
+        saved["Umsatz"], validation["Umsatz"], rtol=0, atol=1e-9,
+        err_msg="Saved actual revenue differs from raw validation revenue",
+    )
     assert (saved["Umsatz"] > 0).all(), "Non-positive targets in the evaluated rows"
     err = (saved["Umsatz"] - saved["baseline"]).abs()
     ape = err / saved["Umsatz"] * 100
@@ -551,26 +578,35 @@ def check_model_inputs(models: dict, expected: list[str]) -> None:
 
 
 def check_model_training_only(run_fn, data: pd.DataFrame) -> None:
-    """K9: changing validation revenue and covariates leaves the fitted
-    coefficients and the validation forecasts unchanged.
+    """K9: validation changes must not alter fitted parameters.
 
+    Only target changes must also leave validation forecasts unchanged.
     `run_fn(data)` must return (models per group, validation forecast table).
     """
     models, pred = run_fn(data)
-    changed = data.copy()
-    after = changed["Datum"] > LAST_TRAIN_DATE
-    changed.loc[after, "Umsatz"] = changed.loc[after, "Umsatz"] * 10
-    numeric = [c for c in changed.select_dtypes("number").columns if c not in ("id", "Warengruppe", "Umsatz")]
-    changed.loc[after, numeric] = changed.loc[after, numeric] + 100
-    models2, pred2 = run_fn(changed)
-    for group in models:
-        m1 = getattr(models[group], "regressor_", models[group])  # unwrap a log-target model
-        m2 = getattr(models2[group], "regressor_", models2[group])
-        assert (m1.coef_ == m2.coef_).all() and m1.intercept_ == m2.intercept_, (
-            f"Group {group}: coefficients change when validation data changes"
-        )
-    assert (pred["pred"].to_numpy() == pred2["pred"].to_numpy()).all(), (
-        "Validation forecasts change when validation revenue or covariates change"
+    after = data["Datum"] > LAST_TRAIN_DATE
+    targets_changed = data.copy()
+    targets_changed.loc[after, "Umsatz"] *= 10
+    inputs_changed = data.copy()
+    numeric = inputs_changed.select_dtypes("number").columns.difference(["id", "Warengruppe", "Umsatz"])
+    inputs_changed.loc[after, numeric] += 100
+
+    target_models, target_pred = run_fn(targets_changed)
+    input_models, _ = run_fn(inputs_changed)
+    for changed_models in (target_models, input_models):
+        assert changed_models.keys() == models.keys(), "Fitted groups changed with validation data"
+        for group, model in models.items():
+            changed_model = changed_models[group]
+            assert list(model.feature_names_in_) == list(changed_model.feature_names_in_), (
+                f"Group {group}: selected features changed with validation data"
+            )
+            original = getattr(model, "regressor_", model)
+            changed = getattr(changed_model, "regressor_", changed_model)
+            assert np.array_equal(original.coef_, changed.coef_) and original.intercept_ == changed.intercept_, (
+                f"Group {group}: coefficients change when validation data changes"
+            )
+    assert np.array_equal(pred["pred"], target_pred["pred"]), (
+        "Validation forecasts change when validation revenue changes"
     )
 
 

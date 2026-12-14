@@ -45,19 +45,37 @@ def test_k3_catches_added_closed_day(sales):
         inv.check_calendar(pd.concat([sales, extra], ignore_index=True))
 
 
-def test_k4_catches_duplicate_weather_date(sales):
-    weather = prep.load_weather()
+def test_k4_catches_duplicate_weather_date(sales, weather, kiwo):
     weather_dup = pd.concat([weather, weather[weather["Datum"] == pd.Timestamp("2016-06-15")]])
-    broken = prep.join(sales, weather_dup, prep.load_kiwo())
+    broken = prep.join(sales, weather_dup, kiwo)
     with pytest.raises(AssertionError):
-        inv.check_join(broken, sales)
+        inv.check_join(broken, sales, kiwo)
 
 
-def test_k4_catches_unfilled_kiel_week(joined, sales):
+def test_k4_catches_unfilled_kiel_week(joined, sales, kiwo):
     broken = joined.copy()
     broken.loc[broken["KielerWoche"] == 0, "KielerWoche"] = float("nan")
     with pytest.raises(AssertionError):
-        inv.check_join(broken, sales)
+        inv.check_join(broken, sales, kiwo)
+
+
+def test_k4_catches_substituted_key(joined, sales, kiwo):
+    broken = joined.copy()
+    broken.loc[broken.index[0], "Warengruppe"] = 99
+    with pytest.raises(AssertionError, match="sales keys"):
+        inv.check_join(broken, sales, kiwo)
+
+
+def test_k4_catches_swapped_event_dates(joined, sales, kiwo):
+    event_counts = joined.loc[joined["KielerWoche"].eq(1)].groupby("Datum").size()
+    other_counts = joined.loc[joined["KielerWoche"].eq(0)].groupby("Datum").size()
+    event_date = event_counts.index[0]
+    other_date = other_counts[other_counts.eq(event_counts.iloc[0])].index[0]
+    broken = joined.copy()
+    broken.loc[broken["Datum"].eq(event_date), "KielerWoche"] = 0
+    broken.loc[broken["Datum"].eq(other_date), "KielerWoche"] = 1
+    with pytest.raises(AssertionError, match="raw event calendar"):
+        inv.check_join(broken, sales, kiwo)
 
 
 def _filled(joined):
@@ -93,6 +111,13 @@ def test_k5_catches_fill_values_from_all_years(joined):
         return days.groupby(days["Datum"].dt.month)[prep.WEATHER_REQUIRED].mean()
     with pytest.raises(AssertionError):
         inv.check_fill_values_training_only(leaky_fill_values, joined)
+
+
+def test_k5_catches_wrong_monthly_fill(joined, sales, weather):
+    values = prep.weather_fill_values(joined) + 1
+    broken = prep.fill_weather_gaps(joined, values)
+    with pytest.raises(AssertionError, match="raw training monthly mean"):
+        inv.check_weather_fill_means(broken, joined, sales, weather)
 
 
 def test_k6_catches_validation_day_in_training(joined):
@@ -205,14 +230,21 @@ def test_k8_catches_added_zero_row(joined, sales):
     _, val = _split(joined)
     extra = val.iloc[[0]].assign(Datum=pd.Timestamp("2017-12-25"), Umsatz=0.0)
     with pytest.raises(AssertionError):
-        inv.check_no_added_rows(pd.concat([val, extra]), sales)
+        inv.check_no_added_rows(pd.concat([val, extra]), sales, validation=True)
 
 
-def test_k10_catches_missing_prediction(joined):
+def test_k8_catches_missing_first_training_day(joined, sales):
+    train, _ = _split(joined)
+    with pytest.raises(AssertionError, match="raw rows missing"):
+        inv.check_no_added_rows(train[train["Datum"].gt(inv.FIRST_DATE)], sales, validation=False)
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf")])
+def test_k10_catches_nonfinite_prediction(joined, bad_value):
     _, val = _split(joined)
     pred = val[["Datum", "Warengruppe", "Umsatz"]].assign(baseline=100.0)
-    pred.loc[pred.index[0], "baseline"] = float("nan")
-    with pytest.raises(AssertionError):
+    pred.loc[pred.index[0], "baseline"] = bad_value
+    with pytest.raises(AssertionError, match="Missing or infinite"):
         inv.check_baseline_predictions(pred, val)
 
 
@@ -244,13 +276,22 @@ def test_k10b_catches_median_instead_of_mean(sales):
         inv.check_baseline_fixed_rows(fit_median, bl.predict, sales)
 
 
-def test_k10c_catches_wrong_metric(joined):
+def test_k10c_catches_wrong_metric(joined, sales):
     data = prep.fill_weather_gaps(joined, prep.weather_fill_values(joined))
     pred = bl.validation_predictions(data)
     metrics = bl.metric_table(pred)
     metrics.loc[metrics["segment"] == "overall", "MAPE"] += 1
-    with pytest.raises(AssertionError):
-        inv.check_metrics_reproducible(metrics, pred, len(pred))
+    validation = sales.loc[sales["Datum"].between(inv.VAL_FIRST, inv.VAL_LAST)]
+    with pytest.raises(AssertionError, match="recomputed"):
+        inv.check_metrics_reproducible(metrics, pred, validation)
+
+
+def test_k10c_catches_altered_actuals(joined, sales):
+    pred = bl.validation_predictions(_filled(joined))
+    pred.loc[pred.index[0], "Umsatz"] += 1
+    validation = sales.loc[sales["Datum"].between(inv.VAL_FIRST, inv.VAL_LAST)]
+    with pytest.raises(AssertionError, match="raw validation revenue"):
+        inv.check_metrics_reproducible(bl.metric_table(pred), pred, validation)
 
 
 def test_k12_catches_alphabetical_weekdays(joined):
@@ -355,6 +396,24 @@ def test_k9_catches_fit_on_all_rows(joined):
 
     with pytest.raises(AssertionError):
         inv.check_model_training_only(leaky, data)
+
+
+def test_k9_allows_validation_weather_to_change_forecasts(joined):
+    from sklearn.linear_model import LinearRegression
+
+    def run(data):
+        train, validation = prep.split(data)
+        columns = ["Temperatur"]
+        model = LinearRegression().fit(train[columns], train["Umsatz"])
+        return {2: model}, validation.assign(pred=model.predict(validation[columns]))
+
+    data = _filled(joined)
+    _, original = run(data)
+    changed = data.copy()
+    changed.loc[changed["Datum"].ge(inv.VAL_FIRST), "Temperatur"] += 10
+    _, warmer = run(changed)
+    assert not original["pred"].equals(warmer["pred"])
+    inv.check_model_training_only(run, data)
 
 
 def test_k22_catches_runaway_level(sales):
