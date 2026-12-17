@@ -91,3 +91,13 @@ One entry per run that counts. Never delete entries; mark superseded ones.
 **Selection after review:** Zhouling chose Card 7 as the current best because it improved both overall and Kiel Week MAPE versus Card 4. This is a one-off exception, not evidence that the small overall gain is reliable or that the original rule passed.
 **Local Kaggle forecast:** [Card 7 submission CSV](../3_Model/output/card_07/kiel_week_submission.csv), 1,830 predictions; not uploaded. No Kaggle score entered the decision.
 **Commit:** find "Card 7: test Zhouling's Kiel Week flag" in Git history.
+
+## 2026-12-17: Card 4b — product group × weekday × holiday
+
+**Change vs. previous best:** add 48 calendar interaction flags across the per-group Card 7 models. Keep weekday, month, level step, holiday day type, Kiel Week and log target unchanged. Select observed combinations and omit the most common weekday within each group and holiday type using training rows only; unseen combinations have no extra adjustment.
+**Reproduce:** run [the experiment notebook](../3_Model/04b_weekday_holiday_interactions.ipynb) top to bottom from the project environment with the prepared data. Deterministic fit; paired bootstrap: 2,000 week resamples, seed 0.
+**Validation (Card 1 / Card 7 / Card 4b):** overall MAPE 22.042% / 18.193% / 18.263%; MAE €37.378 / €31.467 / €31.556. Card 4b minus Card 7: +0.070 percentage points (paired week-bootstrap 90% interval +0.016 to +0.135).
+**By group, MAPE (Card 1 / Card 7 / Card 4b):** Bread 19.914 / 18.093 / 18.109 · Rolls 18.871 / 13.024 / 13.145 · Croissants 21.030 / 18.102 / 18.189 · Confectionery 25.655 / 23.196 / 23.399 · Cakes 19.680 / 13.644 / 13.617 · Seasonal bread 54.307 / 49.466 / 49.225. Holiday-day MAPE 38.317 / 27.278 / 30.757 (36 rows on 7 dates). Only 5 rows on 1 date activate an interaction. The notebook reports MAE, weekday, December/holiday, Kiel Week and season comparisons.
+**Validity review:** pass for the validation comparison. Both models and the baseline score the same 1,841 rows; Card 1 and Card 7 reproduce their logged overall scores. Calendar flags passed the fixed-date, feature-list and training-only checks. The validation-focused check run passed 101 tests; 39 were deselected to exclude test/export checks. No Kaggle data was used in the experiment. Sparse holiday coverage limits inference across years.
+**Question review and verdict:** do not adopt under the standard rule. Overall error increased instead of falling by at least 0.5 points; the Bread/Rolls/Cakes guardrail passed. The result answers the incremental forecast question, not whether holidays cause revenue changes or all holiday interactions are unhelpful. Retain Card 7.
+**Commit:** find "Card 4b: test weekday–holiday interactions" in Git history.

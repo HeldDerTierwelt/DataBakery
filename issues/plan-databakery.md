@@ -16,7 +16,10 @@ Every opening day at around 14:00, the operations manager of one bakery branch i
 3. **H3 (open public holidays):** per group, revenue on open public holidays is higher than on the same weekday without a holiday.
    *Analysis:* holiday ratio (same weekday, 4 weeks before and after; other holidays, special days and Kiel Week excluded), 17 training holidays. *Decision rule:* supported for a group if the median ratio is ≥ 1.10 and revenue was higher on at least 13 of 17 holidays.
    *Status:* already tested (2026-11-22). Supported for rolls, croissants, confectionery and cakes; contradicted for bread. This plan records the rule afterwards. The rule itself was set before the result was seen.
-4. **Model (question A):** a linear regression with calendar features (and weather as a stand-in) predicts better than the baseline.
+4. **H4 (holiday day type × weekday):** at least one holiday–weekday combination has higher daily revenue for all six product groups than comparable non-holiday dates on the same weekday.
+   *Analysis:* in the training period only, compare each holiday date with the median revenue of the same group on the same weekday within four weeks before or after. Exclude other holidays, special days and Kiel Week from comparison dates. Use the existing holiday day types, not school holidays. Scan combinations descriptively: each group needs a matched comparison and a strictly positive median percentage difference.
+   *Status:* the [H4 notebook](../1_DatasetCharacteristics/Zhouling-weekday-holiday.ipynb) found no combination meeting that criterion. Only 2 of 14 combinations had comparisons for all six groups, each on a single holiday date. This is limited historical evidence, not a forecast result. [Card 4b](04b-weekday-holiday-interactions.md) separately tests whether weekday-specific holiday adjustments improve forecasts.
+5. **Model (question A):** a linear regression with calendar features (and weather as a stand-in) predicts better than the baseline.
    *Decision rule:* the model is good enough to act on if its overall MAPE in the validation period is at least 10 % lower (relative) than the baseline's, **and** its MAPE is lower than the baseline's in groups 1 Bread, 2 Rolls and 5 Cakes. If it misses this, the manager keeps the current rule, and the report says where the model fails.
 
 ## Target and unit
@@ -50,7 +53,7 @@ Every opening day at around 14:00, the operations manager of one bakery branch i
 
 - **Baseline:** mean revenue per product group × weekday × month over the training period (lag-free, course week 5). Fallback for an empty cell: group × month mean, then group mean. Baseline and model are scored on identical rows. Replaces "same weekday last week" (DECISIONS 2026-12-06).
 - **Metrics:** MAPE (main), per group and overall. MAE in € as a secondary metric.
-- **Good enough:** see hypothesis 4.
+- **Good enough:** see the model hypothesis (question A).
 - **Segments, reported separately:** product group; weekday (Mon–Sun); December/holidays; Kiel Week; summer vs. winter. The validation year has only one Christmas, one Kiel Week, one Christmas Eve and one New Year's Eve, so these segments are single cases.
 
 ## Checkpoints

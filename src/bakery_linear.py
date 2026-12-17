@@ -34,6 +34,28 @@ TREND_ORIGIN = pd.Timestamp("2013-07-01")
 LEVEL_STEP_DATE = pd.Timestamp("2015-07-01")
 TREND_COLUMNS = {"linear": ["trend"], "none": [], "step_2015": ["level_2015"]}
 HOLIDAY_COLUMNS = hol.DAY_TYPES[1:]  # "normal" is the reference
+HOLIDAY_WEEKDAY_PREFIX = "holiday_weekday__"
+
+
+def _holiday_weekday_columns(dates: pd.Series, features: pd.DataFrame) -> list[str]:
+    """Within a group, omit the most common training weekday for each holiday type."""
+    weekdays = dates.dt.day_name()
+    columns = []
+    for holiday in HOLIDAY_COLUMNS:
+        counts = weekdays[features[holiday].eq(1)].value_counts().reindex(WEEKDAYS, fill_value=0)
+        reference = counts.idxmax()  # Monday-first tie break
+        columns.extend(
+            f"{HOLIDAY_WEEKDAY_PREFIX}{holiday}__{day}"
+            for day in WEEKDAYS if day != reference and counts[day] > 0
+        )
+    return columns
+
+
+def _add_holiday_weekdays(features: pd.DataFrame, dates: pd.Series, columns) -> None:
+    weekdays = dates.dt.day_name()
+    for name in columns:
+        holiday, day = name.removeprefix(HOLIDAY_WEEKDAY_PREFIX).split("__")
+        features[name] = (features[holiday].eq(1) & weekdays.eq(day)).astype(int)
 
 
 def feature_names(weekday: bool = True, trend: str = "linear", holidays: bool = False) -> list[str]:
@@ -44,7 +66,8 @@ def feature_names(weekday: bool = True, trend: str = "linear", holidays: bool = 
 
 
 def make_features(rows: pd.DataFrame, weekday: bool = True, trend: str = "linear",
-                  holidays: bool = False, *, kiel_week_dates: pd.Series | None = None) -> pd.DataFrame:
+                  holidays: bool = False, *, kiel_week_dates: pd.Series | None = None,
+                  weekday_holiday_columns: list[str] | None = None) -> pd.DataFrame:
     """Feature table from the date only, same index as `rows`."""
     d = rows["Datum"]
     out = pd.DataFrame(index=rows.index)
@@ -62,6 +85,8 @@ def make_features(rows: pd.DataFrame, weekday: bool = True, trend: str = "linear
     features = out[feature_names(weekday, trend, holidays)].copy()
     if kiel_week_dates is not None:
         features["KielerWoche"] = d.isin(kiel_week_dates).astype(int)
+    if weekday_holiday_columns:
+        _add_holiday_weekdays(features, d, weekday_holiday_columns)
     return features
 
 
@@ -73,15 +98,20 @@ def _new_model(log_target: bool):
 
 def fit(train: pd.DataFrame, weekday: bool = True, trend: str = "linear",
         log_target: bool = False, holidays: bool = False, *,
-        kiel_week_dates: pd.Series | None = None) -> dict:
+        kiel_week_dates: pd.Series | None = None, weekday_holidays: bool = False) -> dict:
     """One linear regression per product group, fitted on the given rows.
 
     With holidays, a day-type column that is always 0 in a group's training rows
     is left out of that group's model (nothing to learn from it).
     """
+    if weekday_holidays and not (weekday and holidays):
+        raise ValueError("Weekday–holiday interactions require both main effects")
     models = {}
     for group, rows in train.groupby("Warengruppe"):
         X = make_features(rows, weekday, trend, holidays, kiel_week_dates=kiel_week_dates)
+        if weekday_holidays:
+            columns = _holiday_weekday_columns(rows["Datum"], X)
+            _add_holiday_weekdays(X, rows["Datum"], columns)
         unused = [c for c in HOLIDAY_COLUMNS if c in X and X[c].sum() == 0]
         models[group] = _new_model(log_target).fit(X.drop(columns=unused), rows["Umsatz"])
     return models
@@ -100,7 +130,10 @@ def predict(models: dict, rows: pd.DataFrame, *, kiel_week_dates: pd.Series | No
     """Forecast `pred` for each row with its group's model. Same order as `rows`."""
     weekday, trend, holidays = _settings(models)
     out = rows[[c for c in ["id", "Datum", "Warengruppe", "Umsatz"] if c in rows]].reset_index(drop=True)
-    features = make_features(out, weekday, trend, holidays, kiel_week_dates=kiel_week_dates)
+    columns = sorted({name for model in models.values() for name in model.feature_names_in_
+                      if name.startswith(HOLIDAY_WEEKDAY_PREFIX)})
+    features = make_features(out, weekday, trend, holidays, kiel_week_dates=kiel_week_dates,
+                             weekday_holiday_columns=columns)
     out["pred"] = float("nan")
     for group, idx in out.groupby("Warengruppe").groups.items():
         model = models[group]
@@ -110,10 +143,11 @@ def predict(models: dict, rows: pd.DataFrame, *, kiel_week_dates: pd.Series | No
 
 def validation_run(data: pd.DataFrame, weekday: bool = True, trend: str = "linear",
                    log_target: bool = False, holidays: bool = False, *,
-                   kiel_week_dates: pd.Series | None = None):
+                   kiel_week_dates: pd.Series | None = None, weekday_holidays: bool = False):
     """Fit on the training period; return (models, forecasts for every validation row)."""
     train, val = prep.split(data)
-    models = fit(train, weekday, trend, log_target, holidays, kiel_week_dates=kiel_week_dates)
+    models = fit(train, weekday, trend, log_target, holidays, kiel_week_dates=kiel_week_dates,
+                 weekday_holidays=weekday_holidays)
     return models, predict(models, val, kiel_week_dates=kiel_week_dates)
 
 
