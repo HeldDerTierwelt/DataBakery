@@ -2,6 +2,12 @@
 
 Newest first. One entry per decision taken at a stop point.
 
+## 2026-12-27: Local export and individual weather trial (Zhouling)
+Average the three euro forecasts. For the one invalid W7-01 mean (1812246)
+use the Card 01 submission value, not clipping. Keep validation raw. No upload.
+Approve [W7-02](issues/W7-02-Zhouling-weather.md): reference, temperature,
+then temperature with cloud and gap flag, 15 starts maximum; no weather codes.
+
 ## 2026-12-27: Provisional shared network (Zhouling, not team sign-off)
 Use [W7-01](issues/W7-01-team-network.md) as the common reference before new inputs.
 Six starts including diagnostics; three final seeds. Require ≥0.5 points improvement

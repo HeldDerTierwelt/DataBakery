@@ -49,3 +49,12 @@ def test_submission_order_and_finite_values():
 def test_k17_rejects_nonpositive_exports(bad):
     with pytest.raises(ValueError):
         data.submission(pd.Series([1808011]), [bad])
+
+
+def test_approved_fallback_only_changes_the_confirmed_id():
+    ids = pd.Series([1812246, 1812245])
+    raw = np.array([-18.54, 80.])
+    assert data.export_mean(ids, raw).umsatz.tolist() == [72.46455949165052, 80.]
+    assert raw[0] == -18.54
+    with pytest.raises(ValueError):
+        data.export_mean(ids, np.array([3., -1.]))
