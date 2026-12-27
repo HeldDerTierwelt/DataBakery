@@ -6,4 +6,4 @@ Start with Card 02: per-group weekday, month and straight trend, euro target bef
 
 **Checks:** training-only fit, fitted feature list, paired validation keys, reference scores and submission IDs. [Notebook](../3_Model/Zhouling-kiel-week.ipynb) · [Metrics](../3_Model/output/week6/Zhouling-kiel-week-metrics.csv) · [Local submission](../3_Model/output/week6/Zhouling-kiel-week-submission.csv)
 
-**Forecast:** reject by rule. **Finding recommendation:** accept as a validation observation; team sign-off pending. Kiel Week MAPE fell from 25.62% to 20.03% versus 02 but was 0.25 points worse than combined 07 (nine days in one event). See [log](../experiments/LOG.md).
+**Forecast:** reject by rule. **Finding:** accepted as a validation observation. Kiel Week MAPE fell from 25.62% to 20.03% versus 02 but was 0.25 points worse than combined 07 (nine days in one event). See [log](../experiments/LOG.md).

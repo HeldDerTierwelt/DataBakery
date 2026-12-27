@@ -6,4 +6,4 @@ Start with Card 02: per-group weekday, month and straight trend, euro target bef
 
 **Checks:** training-only fit, fitted feature list, paired validation keys, reference scores and submission IDs. [Notebook](../3_Model/Alexander-holidays.ipynb) · [Metrics](../3_Model/output/week6/Alexander-holidays-metrics.csv) · [Local submission](../3_Model/output/week6/Alexander-holidays-submission.csv)
 
-**Forecast:** reject by rule. **Finding recommendation:** accept as a validation observation; team sign-off pending. Holiday MAPE fell from 46.09% to 26.21% versus 02, but only 1.07 points versus combined 07 (seven dates). See [log](../experiments/LOG.md).
+**Forecast:** reject by rule. **Finding:** accepted as a validation observation. Holiday MAPE fell from 46.09% to 26.21% versus 02, but only 1.07 points versus combined 07 (seven dates). See [log](../experiments/LOG.md).

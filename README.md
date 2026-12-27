@@ -6,9 +6,7 @@ We forecast daily revenue for six product groups at one bakery. Card 01 is the h
 
 ## For the operations manager
 
-**Draft for team sign-off**
-
-Sales patterns vary by weekday and holiday, so plan bread and rolls separately. On the validation year, average percentage error fell from 22.04% for the usual weekday and month to 19.88% for the first linear model and 18.19% for the selected combined model. Only one Kiel Week was observed in validation, and sales records cannot tell us when products sold out.
+Plan bread and rolls separately because their sales patterns differ on weekdays and holidays. In the validation year, average absolute percentage error fell from 22.04% for the usual sales by weekday and month to 19.88% for the first linear model and 18.19% for the combined model. We saw only one Kiel Week that year, so we cannot tell whether the improvement during the event will repeat, and sales records do not show when products sold out.
 
 ## Week 6 validation results
 

@@ -6,4 +6,4 @@ Start with Card 02: per-group weekday, month and straight trend, euro target bef
 
 **Checks:** training-only fit, fitted feature list, paired validation keys, reference scores and submission IDs. [Notebook](../3_Model/Alexander-log-target.ipynb) · [Metrics](../3_Model/output/week6/Alexander-log-target-metrics.csv) · [Local submission](../3_Model/output/week6/Alexander-log-target-submission.csv)
 
-**Forecast:** reject by rule. **Finding recommendation:** accept as a validation observation; team sign-off pending. Overall error fell versus 02, but Bread worsened by 0.47 points. The log target is not a calendar feature. See [log](../experiments/LOG.md).
+**Forecast:** reject by rule. **Finding:** accepted as a validation observation. Overall error fell versus 02, but Bread worsened by 0.47 points. The log target is not a calendar feature. See [log](../experiments/LOG.md).

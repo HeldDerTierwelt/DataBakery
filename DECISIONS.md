@@ -17,7 +17,19 @@ The [assignment](https://opencampus.gitbook.io/opencampus-machine-learning-progr
 
 Alexander: holidays (W6-04); Zhouling: Kiel Week (W6-07). Supplementary runs follow the original authorship: Alexander's log target and Zhouling's weekday–holiday extension. These are not assignments for the other two members. Their choices remain unconfirmed.
 
-**Forecast verdicts by existing rules:** reject all four reruns. **Finding recommendations:** accept the descriptive comparisons for W6-03, W6-04 and W6-07; drop W6-04b as an improvement. Team finding verdicts, final selection and manager wording await sign-off. See [log](experiments/LOG.md).
+**Forecast and finding verdicts (validation only):**
+
+| Card | Forecast | Finding and reason |
+|---|---|---|
+| 01 | Keep as benchmark | Accepted: the weekday and month averages give a reference MAPE of 22.04%. |
+| 02 | Adopted against 01 | Accepted: MAPE fell to 19.88%, though Bread did not improve. |
+| Combined 07 | Retain by exception | Accepted: lowest overall MAPE (18.19%). The Kiel Week gain over 04 missed the 5-point rule. |
+| W6-03 | Reject | Accepted: log revenue improved overall accuracy over 02, but not for Bread or Rolls. |
+| W6-04 | Reject | Accepted: holiday error fell versus 02 on seven dates, but the gain versus combined 07 was below 5 points. |
+| W6-07 | Reject | Accepted: the flag improved on 02 during one Kiel Week, but did not beat combined 07. |
+| W6-04b | Reject | Drop the claim of improvement: interactions increased error versus holidays alone and activated on just one validation date. |
+
+All four reruns had higher overall error than combined 07. Retaining it for validation comparisons does not select a final Kaggle submission. See the [experiment log](experiments/LOG.md).
 
 ## 2026-12-14: Zhouling selects Card 7 as current best after validation
 

@@ -10,19 +10,19 @@ One entry per run that counts. Never delete entries; mark superseded ones.
 **Validation result:** <metric overall> (baseline: <metric>)
 **By segment:** <metric per relevant group>
 **Checks:** all passing / <which failed>
-**Verdict:** adopted / rejected / inconclusive, with reason
+**Verdict:** Forecast: adopt / reject, with reason. Finding: accepted / redo / drop, with reason.
 **Commit:** <sha>
 -->
 
 ## 2026-12-27: Week 6 reruns on Card 02
 
-Deterministic per-group linear fits through July 2017. Same 1,841 validation rows through July 2018. Card 01: 22.042%; 02: 19.875%; incumbent combined 07: 18.193%. Differences in percentage points, negative is better. Finding recommendations await team confirmation.
+Deterministic per-group linear fits through July 2017. Same 1,841 validation rows through July 2018. Card 01: 22.042%; 02: 19.875%; incumbent combined 07: 18.193%. Differences in percentage points, negative is better.
 
-| Card | MAPE | vs 02 | vs combined 07 | Forecast | Finding recommendation | Interpretation |
+| Card | MAPE | vs 02 | vs combined 07 | Forecast | Finding verdict | Interpretation |
 |---|---:|---:|---:|---|---|---|
-| [W6-03](../issues/W6-Alexander-log-target.md) | 18.927% | −0.948 | +0.734 | Reject | Accept as descriptive | Overall error fell versus 02, but Bread worsened by 0.47 points. The log target is not a calendar feature. |
-| [W6-04](../issues/W6-Alexander-holidays.md) | 19.324% | −0.551 | +1.132 | Reject | Accept as descriptive | Holiday MAPE fell from 46.09% to 26.21% versus 02, but only 1.07 points versus combined 07 (seven dates). |
-| [W6-07](../issues/W6-Zhouling-kiel-week.md) | 19.799% | −0.076 | +1.606 | Reject | Accept as descriptive | Kiel Week MAPE fell from 25.62% to 20.03% versus 02 but was 0.25 points worse than combined 07 (nine days in one event). |
+| [W6-03](../issues/W6-Alexander-log-target.md) | 18.927% | −0.948 | +0.734 | Reject | Accepted (descriptive) | Overall error fell versus 02, but Bread worsened by 0.47 points. The log target is not a calendar feature. |
+| [W6-04](../issues/W6-Alexander-holidays.md) | 19.324% | −0.551 | +1.132 | Reject | Accepted (descriptive) | Holiday MAPE fell from 46.09% to 26.21% versus 02, but only 1.07 points versus combined 07 (seven dates). |
+| [W6-07](../issues/W6-Zhouling-kiel-week.md) | 19.799% | −0.076 | +1.606 | Reject | Accepted (descriptive) | Kiel Week MAPE fell from 25.62% to 20.03% versus 02 but was 0.25 points worse than combined 07 (nine days in one event). |
 | [W6-04b](../issues/W6-Zhouling-weekday-holidays.md) | 19.385% | −0.490 | +1.192 | Reject | Drop | Interactions raised overall error by 0.06 points versus holidays alone. Sparse coverage prevents a general conclusion. |
 
 Validity: 144 checks passed, including validation-target perturbation and feature checks. [Outputs](../3_Model/output/week6/) include group and segment MAPE and MAE. One repeatedly used validation year; differences are descriptive, not causal or proof of repeatability. No Kaggle scores used. Commit title: Week 6: isolate changes on Card 02 and compare with combined 07.
@@ -36,7 +36,7 @@ Validity: 144 checks passed, including validation-target perturbation and featur
 **Notes:** mean baseline is above actual for Rolls (408 vs. 369 €) and Cakes (281 vs. 260 €): the baseline averages over years with a higher revenue level. Largest single errors: small seasonal-bread days in November and confectionery on holidays.
 **Checks:** K1–K6, K6b, K8, K10, K10b, K10c, K12, K13–K18 passing (58 tests incl. can-fail tests). K17 and K18 went red first (no submission code), then green.
 **Kaggle submission:** `2_BaselineModel/output/baseline_submission.csv`, same rule fitted on all sales up to 2018-07-31; 1,830 test rows (2018-08-01 – 2019-07-30), all from group × weekday × month, no fallback. Test file ids have 7 digits (YYMMDD + group), not 9 as in the sample submission. Kaggle score (reported by the team 2026-12-10): **19.512 %** MAPE.
-**Verdict:** reference set. Every later card is compared with 22.04 %.
+**Verdict:** Forecast: retain as benchmark. Finding: accepted. Every later card is compared with 22.04 %.
 **Commit:** the commit "Card 1: end-to-end baseline" (sha in `git log`).
 
 ## 2026-12-08: Card 2 Linear regression per group (weekday, month, time trend)
@@ -49,7 +49,7 @@ Validity: 144 checks passed, including validation-target perturbation and featur
 **Notes:** the model is now **too low** on average (Rolls 344 vs. actual 369 €, Cakes 241 vs. 260 €), where the baseline was too high. Yearly means show why: revenue fell until 2015/16 and was flat or slightly rising after, but the straight trend keeps falling (Rolls −25 €/year). In the Kaggle year the gap grows (Rolls forecast mean 339 € vs. 369 € in the last labelled year, −8 %; within the K22 limit of ±20 %). Kiel Week (June, end of the validation year) likely suffers most from this.
 **Checks:** all 70 passing, incl. new K9, K11, K22 and K10c, K12, K17, K18 on the model output; each new check has a can-fail test. K9, K11, K22 went red first (module missing), then green.
 **Kaggle submission:** `3_Model/output/card_02/linear_submission.csv`, fitted on all sales up to 2018-07-31. Kaggle score (reported by the team 2026-12-10): **23.153 %** MAPE, worse than the baseline (19.512 %) although better on validation. Mean forecast is below the 2017/18 actuals for Bread −6 %, Rolls −8 %, Croissants −9 %, Cakes −8 % (falling trend extrapolated); baseline −2 to +9 %.
-**Verdict:** **adopted** by the standard rule (overall −2.17 ≥ 0.5 points; Bread +0.04, Rolls −6.54, Cakes −4.56, none worse by more than 1 point). Not yet "good enough" (block 4): overall 19.88 % vs. the required ≤ 19.84 % (10 % below 22.04), and Bread is not lower than the baseline.
+**Verdict:** Finding: accepted for the validation comparison with Card 01. Forecast: **adopted** by the standard rule (overall −2.17 ≥ 0.5 points; Bread +0.04, Rolls −6.54, Cakes −4.56, none worse by more than 1 point). Not yet "good enough" (block 4): overall 19.88 % vs. the required ≤ 19.84 % (10 % below 22.04), and Bread is not lower than the baseline.
 **Commit:** the commit "Card 2: linear regression per product group" (sha in `git log`).
 
 ## 2026-12-10: Card 2b Trend variants (with trend / without trend / `level_2015`)
@@ -94,6 +94,8 @@ Validity: 144 checks passed, including validation-target perturbation and featur
 **Commit:** the commit "Card 4: holiday day types per product group" (sha in `git log`).
 
 ## 2026-12-14: Card 7 — Zhouling, Kiel Week on Card 4
+
+**Verdict:** Forecast: retain by exception, not by the original rule. Finding: accepted for the observed validation year only.
 
 **Change vs. previous best:** add only the published-date `KielerWoche` flag to Card 4. Keep weekday, month, level step, holiday day types and log revenue. Compare Card 4 plus the flag against Card 4 without it; Card 1 is the original benchmark.
 **Config:** one deterministic linear regression per product group; same training cut-off (2017-07-31) and validation rows for all three models.

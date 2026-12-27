@@ -6,4 +6,4 @@ Start with Card 02: per-group weekday, month and straight trend, euro target bef
 
 **Checks:** training-only fit, fitted feature list, paired validation keys, reference scores and submission IDs. [Notebook](../3_Model/Zhouling-weekday-holidays.ipynb) · [Metrics](../3_Model/output/week6/Zhouling-weekday-holidays-metrics.csv) · [Local submission](../3_Model/output/week6/Zhouling-weekday-holidays-submission.csv)
 
-**Forecast:** reject by rule. **Finding recommendation:** drop as a forecast improvement; team sign-off pending. Interactions raised overall error by 0.06 points versus holidays alone. Sparse coverage prevents a general conclusion. See [log](../experiments/LOG.md).
+**Forecast:** reject by rule. **Finding:** drop as a forecast improvement. Interactions raised overall error by 0.06 points versus holidays alone. Sparse coverage prevents a general conclusion. See [log](../experiments/LOG.md).
