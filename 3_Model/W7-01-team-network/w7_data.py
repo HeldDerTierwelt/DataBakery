@@ -65,6 +65,8 @@ def prepare(rows, dates):
 
 def submission(ids, values):
     values = np.asarray(values).reshape(-1)
+    if (values <= 0).any():
+        raise ValueError("K17 requires positive forecasts; no automatic clipping")
     if ids.hasnans or not ids.is_unique or len(ids) != len(values) or not np.isfinite(values).all():
         raise ValueError("Invalid submission IDs or predictions")
     return pd.DataFrame({"id": ids.to_numpy(), "umsatz": values})

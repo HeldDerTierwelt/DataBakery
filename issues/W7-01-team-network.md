@@ -58,3 +58,20 @@ Individual cards start from a frozen copy and have separate budgets.
 Cards 01 and 07 completed. Use the spare for a deterministic diagnostic replay.
 Before submission, reconcile the canvas's one-time test policy with the
 course's team and best-network submissions. No dependency on Cards 05, 06 or 09.
+
+## Result and reproduction
+Validation complete: reject for forecasting, retain for tuning. See the
+[executed notebook](../3_Model/W7-01-team-network/team_network.ipynb) and
+[log](../experiments/LOG.md). All six starts spent. To replay without training,
+run the notebook or use the following from the repository root:
+
+```sh
+uv run --frozen python 3_Model/W7-01-team-network/verify_weights.py
+uv run --frozen python 3_Model/W7-01-team-network/evaluate.py
+```
+
+For a separately budgeted reproduction, use a fresh copy of the card without
+the results directory. Run `uv run --frozen python train.py debug` from that
+copy, inspect the diagnostics, then run `uv run --frozen python train.py train`.
+Do not overwrite the recorded evidence. Local export uses the saved weights,
+not a refit, and requires an explicit aggregation choice.

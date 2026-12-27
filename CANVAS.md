@@ -138,7 +138,7 @@ Run with `uv run pytest checks`. Confirmed by the team on 2026-11-22.
 
 ### 9. Experiments 🤖
 
-**Week 7:** [W7-01 shared network](issues/W7-01-team-network.md) — provisional local run; compare with 01 and combined 07 before tuning.
+**Week 7:** [W7-01 shared network](issues/W7-01-team-network.md) — provisional validation complete. Mean MAPE 21.29%, seed range 1.34 points. Retain 07 (18.19%); use W7-01 as the tuning reference only. [Results](3_Model/W7-01-team-network/results/metrics.csv).
 
 **Week 6 reruns (2026-12-27):** start from [02](issues/02-linear-regression-core.md), judge against combined 07, report 01 alongside. [W6-03](issues/W6-Alexander-log-target.md) · [W6-04](issues/W6-Alexander-holidays.md) · [W6-07](issues/W6-Zhouling-kiel-week.md) · [W6-04b](issues/W6-Zhouling-weekday-holidays.md). W6-03 is supplementary; W6-04b combines holiday terms and interactions. Forecast: reject all four and retain combined 07. Findings: accept W6-03, W6-04 and W6-07 as validation observations; drop W6-04b as an improvement. The numbered history below is unchanged.
 <!-- Experiment cards and their status; best result so far vs. baseline. Link experiments/LOG.md. -->

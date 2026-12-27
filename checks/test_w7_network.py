@@ -43,3 +43,9 @@ def test_submission_order_and_finite_values():
         data.submission(ids, [1.])
     with pytest.raises(ValueError):
         data.submission(pd.Series([1, 1]), [1., 2.])
+
+
+@pytest.mark.parametrize("bad", [0., -57.35, -14.67])
+def test_k17_rejects_nonpositive_exports(bad):
+    with pytest.raises(ValueError):
+        data.submission(pd.Series([1808011]), [bad])

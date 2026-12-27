@@ -2,6 +2,35 @@
 
 One entry per run that counts. Never delete entries; mark superseded ones.
 
+## 2026-12-27: W7-01 — Keep combined 07; use the network as a tuning reference
+
+**Change / reproduction:** [Card](../issues/W7-01-team-network.md), training commit `1e30d76`.
+Same calendar information, but a shared network on standardised euros replaces
+per-group log regression. Not an isolated test of architecture. Six starts used:
+two identical seed-42 diagnostics, one 32-row memorisation check (MSE 0.000098),
+then seeds 42/123/2026. Data hashes, timings, losses, weights and
+[segment metrics](../3_Model/W7-01-team-network/results/metrics.csv) are saved together.
+
+**Validation:** 7,493 training rows, 1,841 matched validation rows. Overall MAPE
+20.558%, 21.895%, 21.409%; mean 21.288%, spread 1.337 points. Card 01 22.042%,
+07 18.193%. Mean MAE €34.89 vs €37.38 and €31.47 respectively.
+Bread/Rolls/Croissants/Confectionery/Cakes/Seasonal bread mean MAPE:
+23.23/13.30/20.69/28.09/15.73/55.65%. Bread and Cakes worsen vs 07 by
+5.14 and 2.09 points. The 3.42% relative gain vs 01 misses the manager threshold.
+
+**Diagnosis:** Training loss fell while validation loss rose after the best
+epochs (35/6/39), consistent with overfitting. Restored weights reproduce the
+minimum validation losses and all forecasts. The unconstrained output fell
+below the standardised zero-euro boundary on 2017-12-24: seasonal bread
+−€57.35 (42), confectionery −€14.67 (123). Four Christmas Eves in training;
+one in validation. No clipping. K17 rejects nonpositive exports.
+
+**Review:** 149 checks passed; notebook executed top to bottom. No leakage or row mismatch found. Validation informed early stopping;
+one year is not independent test evidence. The 0.75-point advantage vs 01 is
+smaller than seed spread. **Forecast: reject by rule; retain 07. Finding:
+recommend accept** only that this configuration lost to 07 on this split,
+pending team verdict. No leaderboard evaluation.
+
 <!--
 ## YYYY-MM-DD: <card id> <short title>
 **Change vs. previous best:** <one line>

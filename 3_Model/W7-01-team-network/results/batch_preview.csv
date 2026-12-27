@@ -1,0 +1,6 @@
+Datum,Warengruppe,Umsatz,scaled,decoded
+2013-07-01,1,148.828353112183,-0.40952164,"group_1, weekday_0, month_7, holiday_normal"
+2013-07-02,1,159.79375714468,-0.3353104,"group_1, weekday_1, month_7, holiday_normal"
+2013-07-03,1,111.885593514353,-0.6595414,"group_1, weekday_2, month_7, holiday_normal"
+2013-07-04,1,168.864940979931,-0.27391878,"group_1, weekday_3, month_7, holiday_normal"
+2013-07-05,1,171.280754117955,-0.25756913,"group_1, weekday_4, month_7, holiday_normal"
