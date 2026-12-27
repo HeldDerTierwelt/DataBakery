@@ -2,6 +2,36 @@
 
 One entry per run that counts. Never delete entries; mark superseded ones.
 
+## 2026-12-27: W7-02 — Neither weather input set earned adoption
+
+**Training commit:** `c24db44`. [Card](../issues/W7-02-Zhouling-weather.md) ·
+[all segments and seeds](../3_Model/W7-02-Zhouling-weather/results/comparison.csv).
+Same 7,493 training and 1,841 validation rows as W7-01. Seeds 42/123/2026.
+12 of 15 fits: two identical diagnostics, one 32-row memorisation test
+(MSE 0.000094), nine full fits. A pre-fit stop revealed cold inference MSE
+6.38 with raw Celsius. Using training batch statistics gave 1.49; initial
+weights and running statistics restored before fitting. No threshold change.
+
+| Inputs | MAPE (%) | Seed range (points) | MAE (€) | Bread / Rolls / Cakes MAPE (%) |
+|---|---:|---:|---:|---|
+| Calendar reference | 21.288 | 1.337 | 34.89 | 23.23 / 13.30 / 15.73 |
+| + temperature | 21.006 | 2.353 | 34.70 | 23.03 / 13.02 / 15.58 |
+| + temperature, cloud and gap flag | 22.937 | 1.952 | 36.38 | 24.65 / 13.64 / 15.77 |
+
+**Forecast: reject both.** The temperature gain (0.282 points) missed 0.5
+and both ranges. The wider set worsened Bread by 1.415 points. Retain 07
+(18.193%; 01: 22.042%). **Finding: recommend accept** this narrow validation
+comparison, pending team review. Observations are an optimistic proxy for
+forecasts. One year, no causal attribution. Exploratory gap analysis: wider
+set vs reference 67.61 vs 23.18% on 64 flagged rows, 21.33 vs 21.22%
+on the other 1,777. Only six training rows flagged.
+
+**Review:** 151 checks passed. Reference predictions byte-identical to W7-01.
+All nine restored models matched saved validation forecasts and minimum losses.
+Kept 2/3/8 nonpositive seed-row forecasts in scoring. Local W7-01 and wider
+weather exports passed K17 with Card 01 fallback for 1812246 only. Temperature
+alone also had a nonpositive 1812244; no CSV for that variant. No upload.
+
 ## 2026-12-27: W7-01 — Keep combined 07; use the network as a tuning reference
 
 **Change / reproduction:** [Card](../issues/W7-01-team-network.md), training commit `1e30d76`.

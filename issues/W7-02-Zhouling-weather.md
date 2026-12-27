@@ -32,3 +32,12 @@ Require K17 before local export. Never upload.
 ## Blocked by
 W7-01 validation complete. Zhouling confirmed the feature set and decision rule.
 Weather code classes require a separate team decision if used.
+
+## Result and replay
+Neither variant passed. [Executed notebook](../3_Model/W7-02-Zhouling-weather/Zhouling-weather.ipynb)
+replays the comparison without fitting. From the card folder, run
+`uv run --frozen python verify_export.py` to reproduce validation predictions
+and check local exports with the local Kaggle test file. No upload.
+For a separately budgeted reproduction use a fresh copy without results,
+then run `uv run --frozen python train.py debug`, inspect diagnostics,
+run `uv run --frozen python train.py train`, then run the notebook.
