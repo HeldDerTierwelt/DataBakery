@@ -11,6 +11,14 @@ Newest first. One entry per decision taken at a stop point.
 **Decided by:** <names>
 -->
 
+## 2026-12-27: Week 6 clarification and reruns (block 9)
+
+The [assignment](https://opencampus.gitbook.io/opencampus-machine-learning-program/courses/einfuehrung/week-06-baseline-and-linear-regression) separates the starting model (02) from the decision benchmark (best linear model so far). This corrects the interpretation in the December 14 note without changing the historical runs. Freeze combined 07 for this batch; include 01 and 02 on identical rows. Keep 02b as the original trend comparison.
+
+Alexander: holidays (W6-04); Zhouling: Kiel Week (W6-07). Supplementary runs follow the original authorship: Alexander's log target and Zhouling's weekday–holiday extension. These are not assignments for the other two members. Their choices remain unconfirmed.
+
+**Forecast verdicts by existing rules:** reject all four reruns. **Finding recommendations:** accept the descriptive comparisons for W6-03, W6-04 and W6-07; drop W6-04b as an improvement. Team finding verdicts, final selection and manager wording await sign-off. See [log](experiments/LOG.md).
+
 ## 2026-12-14: Zhouling selects Card 7 as current best after validation
 
 **Canvas block:** 9

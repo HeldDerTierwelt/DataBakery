@@ -2,6 +2,8 @@
 
 **Labels:** experiment, ready-for-agent · **Stage:** `3_Model`
 
+> Historical combined experiment. For the separate Week 6 run starting from Card 02, see [W6-04](W6-Alexander-holidays.md).
+
 ## Hypothesis
 Open public holidays move revenue strongly and differently per group (rolls +78 %, confectionery +98 %, cakes +33 %, bread −41 %; New Year's Eve cakes about 7×). A model with only weekday and month misses this.
 

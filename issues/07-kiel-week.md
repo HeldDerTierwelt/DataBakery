@@ -4,6 +4,8 @@
 
 **Notebook:** [07_kiel_week.ipynb](../3_Model/07_kiel_week.ipynb)
 
+> Historical combined experiment. For the separate Week 6 run starting from Card 02, see [W6-07](W6-Zhouling-kiel-week.md).
+
 ## Hypothesis
 Revenue is higher during Kiel Week (rolls on average €539 instead of €399, not yet adjusted for weekday and season).
 

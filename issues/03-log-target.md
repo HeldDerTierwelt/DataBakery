@@ -2,6 +2,8 @@
 
 **Labels:** experiment, ready-for-agent · **Stage:** `3_Model`
 
+> Historical combined experiment. For the separate Week 6 run starting from Card 02, see [W6-03](W6-Alexander-log-target.md).
+
 ## Hypothesis
 MAPE scores relative errors, and groups differ about 6× in size. On log(`Umsatz`) the effects become percentages ("Saturday +25 %") instead of fixed € amounts, which fits a bakery better and should lower MAPE.
 

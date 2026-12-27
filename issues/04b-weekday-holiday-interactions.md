@@ -4,6 +4,8 @@
 
 **Notebook:** [04b_weekday_holiday_interactions.ipynb](../3_Model/04b_weekday_holiday_interactions.ipynb)
 
+> Historical combined experiment. For the separate Week 6 run starting from Card 02, see [W6-04b](W6-Zhouling-weekday-holidays.md).
+
 ## Hypothesis
 
 H4 asks whether any holiday day type × weekday combination has higher revenue for all six product groups than nearby non-holiday dates on the same weekday. The [training-only H4 analysis](../1_DatasetCharacteristics/Zhouling-weekday-holiday.ipynb) found none: only two combinations had comparisons for all six groups. The forecast question is separate: can weekday-specific holiday adjustments improve accuracy even if some groups have lower revenue?

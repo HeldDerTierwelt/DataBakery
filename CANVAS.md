@@ -137,6 +137,8 @@ Run with `uv run pytest checks`. Confirmed by the team on 2026-11-22.
 ## Evidence and action
 
 ### 9. Experiments 🤖
+
+**Week 6 reruns (2026-12-27):** start from [02](issues/02-linear-regression-core.md), judge against combined 07, report 01 alongside. [W6-03](issues/W6-Alexander-log-target.md) · [W6-04](issues/W6-Alexander-holidays.md) · [W6-07](issues/W6-Zhouling-kiel-week.md) · [W6-04b](issues/W6-Zhouling-weekday-holidays.md). W6-03 is supplementary; W6-04b combines holiday terms and interactions. None replaces 07. The numbered history below is unchanged.
 <!-- Experiment cards and their status; best result so far vs. baseline. Link experiments/LOG.md. -->
 Cards adopted 2026-12-06 (DECISIONS). Results: [experiments/LOG.md](experiments/LOG.md). Current best by observed overall validation MAPE: **Card 7 (Card 4 plus Kiel Week), 18.19%** (Card 4: 18.26%; baseline: 22.04%). Zhouling chose Card 7 as an exception after seeing the results; the original segment rule was not met. "Good enough" (block 4) is met on validation since card 3.
 Rules: **standard** = overall MAPE ≥ 0.5 points lower, groups 1/2/5 at most 1 point worse; **segment** = segment MAPE ≥ 5 points lower, overall at most 0.2 points worse.
@@ -166,6 +168,10 @@ Rules: **standard** = overall MAPE ≥ 0.5 points lower, groups 1/2/5 at most 1 
 - **H3 (2026-11-22): supported for rolls, croissants, confectionery and cakes; contradicted for bread.** On open public holidays, compared with the same weekday in the 4 weeks around, typical revenue was rolls +78 %, croissants +90 %, confectionery +98 %, cakes +33 %, bread −41 % (15–17 of 17 training holidays point the same way per group). The D−7 baseline misses on these days by 26–49 % too low (bread: about 1.8× too high). *How sure:* direction clear, size uncertain (17 days, 4 per holiday, almost all Mondays/Thursdays; weekend holidays showed a much smaller effect). Sell-outs unknown. Special days: New Year's Eve cakes about 7×. Details: [Alexander-Holidays.ipynb](1_DatasetCharacteristics/Alexander-Holidays.ipynb).
 
 ### 11. Recommendation 👤
+
+**Draft for team sign-off**
+
+Sales patterns vary by weekday and holiday, so plan bread and rolls separately. On the validation year, average percentage error fell from 22.04% for the usual weekday and month to 19.88% for the first linear model and 18.19% for the selected combined model. Only one Kiel Week was observed in validation, and sales records cannot tell us when products sold out.
 <!-- What the decision-maker should do, under which conditions. Signed off by the team. -->
 
 ---

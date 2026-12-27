@@ -14,6 +14,19 @@ One entry per run that counts. Never delete entries; mark superseded ones.
 **Commit:** <sha>
 -->
 
+## 2026-12-27: Week 6 reruns on Card 02
+
+Deterministic per-group linear fits through July 2017. Same 1,841 validation rows through July 2018. Card 01: 22.042%; 02: 19.875%; incumbent combined 07: 18.193%. Differences in percentage points, negative is better. Finding recommendations await team confirmation.
+
+| Card | MAPE | vs 02 | vs combined 07 | Forecast | Finding recommendation | Interpretation |
+|---|---:|---:|---:|---|---|---|
+| [W6-03](../issues/W6-Alexander-log-target.md) | 18.927% | −0.948 | +0.734 | Reject | Accept as descriptive | Overall error fell versus 02, but Bread worsened by 0.47 points. The log target is not a calendar feature. |
+| [W6-04](../issues/W6-Alexander-holidays.md) | 19.324% | −0.551 | +1.132 | Reject | Accept as descriptive | Holiday MAPE fell from 46.09% to 26.21% versus 02, but only 1.07 points versus combined 07 (seven dates). |
+| [W6-07](../issues/W6-Zhouling-kiel-week.md) | 19.799% | −0.076 | +1.606 | Reject | Accept as descriptive | Kiel Week MAPE fell from 25.62% to 20.03% versus 02 but was 0.25 points worse than combined 07 (nine days in one event). |
+| [W6-04b](../issues/W6-Zhouling-weekday-holidays.md) | 19.385% | −0.490 | +1.192 | Reject | Drop | Interactions raised overall error by 0.06 points versus holidays alone. Sparse coverage prevents a general conclusion. |
+
+Validity: 144 checks passed, including validation-target perturbation and feature checks. [Outputs](../3_Model/output/week6/) include group and segment MAPE and MAE. One repeatedly used validation year; differences are descriptive, not causal or proof of repeatability. No Kaggle scores used. Commit title: Week 6: isolate changes on Card 02 and compare with combined 07.
+
 ## 2026-12-06: Card 1 End-to-end baseline (mean per group × weekday × month)
 **Change vs. previous best:** first entry; sets the reference.
 **Data / features:** course files `umsatzdaten_gekuerzt.csv`, `wetter.csv`, `kiwo.csv`; baseline = mean `Umsatz` per group × weekday × month over training 2013-07-01 – 2017-07-31 (fallback group × month, then group; not needed on any validation row). Code: `src/bakery_baseline.py`, notebook `2_BaselineModel/01_baseline.ipynb`.

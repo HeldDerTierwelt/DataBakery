@@ -2,23 +2,25 @@
 
 ## Description
 
-This project focuses on sales forecasting for a bakery branch, utilizing historical sales data spanning from July 1, 2013, to July 31, 2018, to inform inventory and staffing decisions. We aim to predict future sales for six specific product categories: Bread, Rolls, Croissants, Confectionery, Cakes, and Seasonal Bread. Our methodology integrates statistical and machine learning techniques, beginning with a baseline linear regression model to identify fundamental trends, and progressing to a sophisticated neural network designed to discern more nuanced patterns and enhance forecast precision. The initiative encompasses data preparation, crafting bar charts with confidence intervals for visualization, and fine-tuning models to assess their performance on test data from August 1, 2018, to July 31, 2019, using the Mean Absolute Percentage Error (MAPE) metric for each product category.
+We forecast daily revenue for six product groups at one bakery. Card 01 is the historical mean for the product group, weekday and month. Card 02 is the first linear regression, fitted separately per group.
 
-### Task Type
+## For the operations manager
 
-Regression
+**Draft for team sign-off**
 
-### Results Summary
+Sales patterns vary by weekday and holiday, so plan bread and rolls separately. On the validation year, average percentage error fell from 22.04% for the usual weekday and month to 19.88% for the first linear model and 18.19% for the selected combined model. Only one Kiel Week was observed in validation, and sales records cannot tell us when products sold out.
 
--   **Best Model:** [Name of the best-performing model]
--   **Evaluation Metric:** MAPE
--   **Result by Category** (Identifier):
-    -   **Bread** (1): [XX]%
-    -   **Rolls** (2): [XX]%
-    -   **Croissant** (3): [XX]%
-    -   **Confectionery** (4): [XX]%
-    -   **Cake** (5): [XX]%
-    -   **Seasonal Bread** (6): [XX]%
+## Week 6 validation results
+
+Combined Card 07 remains the selected model by exception, not a final Kaggle decision. Its MAPE by group: Bread 18.09%, Rolls 13.02%, Croissants 18.10%, Confectionery 23.20%, Cakes 13.64%, Seasonal bread 49.47%.
+
+The [Week 6 comparisons](experiments/LOG.md) keep Card 02's straight trend and compare against combined 07. The original numbered notebooks document the sequential experiments. Run the new notebooks from the repository root after setup:
+
+```sh
+uv run jupyter nbconvert --execute --to notebook --inplace 3_Model/Alexander-log-target.ipynb 3_Model/Alexander-holidays.ipynb 3_Model/Zhouling-kiel-week.ipynb 3_Model/Zhouling-weekday-holidays.ipynb
+```
+
+Validation uses August 2017 through July 2018. The notebooks write [metrics and predictions](3_Model/output/week6/); local Kaggle exports require the competition test file in `data/kaggle/test.csv`.
 
 ## Documentation
 
@@ -39,7 +41,7 @@ BASE_URL = "https://raw.githubusercontent.com/opencampus-sh/intro-to-data-scienc
 sales = pd.read_csv(BASE_URL + "umsatzdaten_gekuerzt.csv")
 ```
 
-[List here any additional data sources you use and the variables you created from them.]
+Schleswig-Holstein holiday indicators use [holidays](https://github.com/vacanza/holidays) and calendar rules for Easter/Whit Sunday, Christmas Eve and New Year's Eve. See [decisions](DECISIONS.md).
 
 ## Setup
 
