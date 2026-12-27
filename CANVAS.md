@@ -138,6 +138,8 @@ Run with `uv run pytest checks`. Confirmed by the team on 2026-11-22.
 
 ### 9. Experiments 🤖
 
+**Week 7:** [W7-01 shared network](issues/W7-01-team-network.md) — provisional local run; compare with 01 and combined 07 before tuning.
+
 **Week 6 reruns (2026-12-27):** start from [02](issues/02-linear-regression-core.md), judge against combined 07, report 01 alongside. [W6-03](issues/W6-Alexander-log-target.md) · [W6-04](issues/W6-Alexander-holidays.md) · [W6-07](issues/W6-Zhouling-kiel-week.md) · [W6-04b](issues/W6-Zhouling-weekday-holidays.md). W6-03 is supplementary; W6-04b combines holiday terms and interactions. Forecast: reject all four and retain combined 07. Findings: accept W6-03, W6-04 and W6-07 as validation observations; drop W6-04b as an improvement. The numbered history below is unchanged.
 <!-- Experiment cards and their status; best result so far vs. baseline. Link experiments/LOG.md. -->
 Cards adopted 2026-12-06 (DECISIONS). Results: [experiments/LOG.md](experiments/LOG.md). Current best by observed overall validation MAPE: **Card 7 (Card 4 plus Kiel Week), 18.19%** (Card 4: 18.26%; baseline: 22.04%). Zhouling chose Card 7 as an exception after seeing the results; the original segment rule was not met. "Good enough" (block 4) is met on validation since card 3.

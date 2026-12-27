@@ -1,0 +1,114 @@
+"""Run once per stage. Saved evidence lets the notebook replay without new fits."""
+import os
+os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
+import hashlib
+import json
+import subprocess
+import sys
+import time
+from datetime import datetime
+
+import numpy as np
+import pandas as pd
+import tensorflow as tf
+from tensorflow import keras
+from w7_data import HERE, ROOT, prep, prepare, benchmarks, features, submission
+
+tf.config.experimental.enable_op_determinism()
+tf.config.threading.set_intra_op_parallelism_threads(1)
+tf.config.threading.set_inter_op_parallelism_threads(1)
+SEEDS = (42, 123, 2026)
+OUT = HERE / "results"
+
+
+def network(width, seed):
+    keras.backend.clear_session()
+    keras.utils.set_random_seed(seed)
+    model = keras.Sequential([
+        keras.Input((width,)), keras.layers.BatchNormalization(),
+        keras.layers.Dense(16, activation="relu"),
+        keras.layers.Dense(16, activation="relu"), keras.layers.Dense(1),
+    ])
+    model.compile(optimizer=keras.optimizers.Adam(0.001), loss="mse")
+    return model
+
+
+def run(stage):
+    OUT.mkdir(exist_ok=True)
+    sales, dates = prep.load_sales(), prep.load_kiwo().Datum
+    version = hashlib.sha256((sales.to_csv(index=False)+dates.to_csv(index=False)).encode()).hexdigest()
+    d = prepare(sales, dates)
+    ref = benchmarks(d.val)
+    x, xv = d.x.to_numpy(), d.xv.to_numpy()
+    assert d.x.index.equals(d.train.index) and d.xv.index.equals(d.val.index)
+    np.testing.assert_allclose(d.euros(d.y), d.train.Umsatz, atol=0.0001)
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+
+    def fit(name, seed, mode):
+        record = OUT / f"{name}.json"
+        if len(list(OUT.glob("*.json"))) >= 6 or record.exists():
+            raise RuntimeError("Run already started or six-start budget exhausted")
+        model = network(x.shape[1], seed)
+        initial = float(np.mean((model(x, training=False).numpy().ravel()-d.y)**2))
+        info = dict(start=datetime.now().isoformat(), commit=commit, data=version,
+                    tensorflow=tf.__version__, seed=seed, mode=mode, initial=initial,
+                    mean=d.mean, std=d.std, inputs=d.x.columns.tolist())
+        print(name, "initial", initial, flush=True)
+        assert 0.1 < initial < 5
+        record.write_text(json.dumps(info, indent=2))
+        start = time.monotonic()
+        if mode == "batch":
+            idx = np.random.default_rng(seed).choice(len(x), 32, replace=False)
+            loss = []
+            for _ in range(1500):
+                model.reset_metrics()
+                loss.append(float(model.train_on_batch(x[idx], d.y[idx])))
+                if loss[-1] < 0.0001:
+                    break
+            history = {"loss": loss}
+        else:
+            stop = keras.callbacks.EarlyStopping(monitor="val_loss", patience=20,
+                                                 restore_best_weights=True)
+            history = model.fit(x, d.y, validation_data=(xv, d.yv), batch_size=32,
+                                epochs=3 if mode=="debug" else 300, callbacks=[stop],
+                                verbose=0).history
+        info.update(seconds=time.monotonic()-start, epochs=len(history["loss"]))
+        pd.DataFrame(history).to_csv(OUT / f"{name}.csv", index=False)
+        record.write_text(json.dumps(info, indent=2))
+        print(name, info["epochs"], history["loss"][-1], flush=True)
+        return model, history
+
+    if stage == "debug":
+        _, a = fit("debug1", 42, "debug")
+        _, b = fit("debug2", 42, "debug")
+        assert a == b
+        print("Identical curves", a, x.shape, x.dtype, d.y.shape, d.y.dtype)
+        sample = d.train[["Datum","Warengruppe","Umsatz"]].head().copy()
+        sample["scaled"] = d.y[:5]
+        sample["decoded"] = [", ".join(row.index[row == 1]) for _, row in d.x.head().iterrows()]
+        sample.to_csv(OUT/"batch_preview.csv", index=False)
+        print(sample.to_string(index=False), "mean MSE", np.mean(d.y**2),
+              "MAPE targets 22.0423 / 18.1929", flush=True)
+        _, h = fit("overfit", 42, "batch")
+        assert h["loss"][-1] < 0.001
+    elif stage == "train":
+        assert (OUT/"debug1.csv").read_bytes() == (OUT/"debug2.csv").read_bytes()
+        assert pd.read_csv(OUT/"overfit.csv").loss.iloc[-1] < 0.001
+        assert json.loads((OUT/"debug1.json").read_text())["data"] == version
+        for seed in SEEDS:
+            name = f"seed{seed}"
+            model, h = fit(name, seed, "full")
+            pred = d.euros(model(xv, training=False).numpy())
+            assert np.isfinite(pred).all()
+            ref[name] = pred
+            ref.to_csv(OUT/"validation.csv", index=False)
+            model.save_weights(OUT/f"{name}.weights.h5")
+            print("best epoch", np.argmin(h["val_loss"])+1,
+                  "MAPE", 100*(ref[name]/ref.Umsatz-1).abs().mean(), "min", pred.min(), flush=True)
+    else:
+        raise ValueError("Choose debug or train")
+
+
+if __name__ == "__main__":
+    run(sys.argv[1])

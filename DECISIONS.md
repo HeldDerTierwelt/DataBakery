@@ -2,6 +2,12 @@
 
 Newest first. One entry per decision taken at a stop point.
 
+## 2026-12-27: Provisional shared network (Zhouling, not team sign-off)
+Use [W7-01](issues/W7-01-team-network.md) as the common reference before new inputs.
+Six starts including diagnostics; three final seeds. Require ≥0.5 points improvement
+over 07, greater than seed range, and ≤1 point worsening each for Bread, Rolls and Cakes.
+Individual budget: 15 starts each, subject to team confirmation. No test-score selection.
+
 <!--
 ## YYYY-MM-DD: <short title>
 **Canvas block:** <number>
