@@ -55,9 +55,16 @@ def run(stage, variant):
         if len(list(OUT.glob("*/*.json"))) >= 15 or record.exists():
             raise RuntimeError("Run already started or 15-start budget exhausted")
         model = network(x.shape[1], seed)
-        initial = float(np.mean((model(x, training=False).numpy().ravel()-d.y)**2))
+        # Inference initially assumes zero mean and unit variance even for Celsius.
+        # Measure the actual training-mode loss, restoring BN state before fitting.
+        cold = float(np.mean((model(x, training=False).numpy().ravel()-d.y)**2))
+        weights = model.get_weights()
+        initial = float(np.mean((model(x, training=True).numpy().ravel()-d.y)**2))
+        model.set_weights(weights)
+        for before, after in zip(weights, model.get_weights()):
+            np.testing.assert_array_equal(before, after)
         info = dict(start=datetime.now().isoformat(), commit=commit, data=version,
-                    tensorflow=tf.__version__, seed=seed, mode=mode, initial=initial,
+                    tensorflow=tf.__version__, seed=seed, mode=mode, initial=initial, cold=cold,
                     mean=d.mean, std=d.std, inputs=d.x.columns.tolist())
         print(name, "initial", initial, flush=True)
         assert 0.1 < initial < 5
