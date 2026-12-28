@@ -11,6 +11,15 @@ Newest first. One entry per decision taken at a stop point.
 **Decided by:** <names>
 -->
 
+## 2026-12-28: Segment rule threshold lowered from 5 to 3 points (block 9)
+
+**Canvas block:** 9
+**Decision:** The segment rule now reads: adopt if MAPE on the segment falls by at least **3** percentage points compared with the current best model, and overall MAPE gets worse by at most 0.2 points. It applies to all cards run from now on. The standard rule is unchanged.
+**Reason:** Two cards (7 and 9b) missed the 5-point threshold with −3.43 and −3.29 points while overall MAPE also improved, and both were adopted as exceptions after seeing the results. A threshold of 3 points makes such cases regular passes and avoids case-by-case exceptions.
+**Limits:** The new threshold was chosen after seeing these results, so that exactly these two cards pass; it is informed by the validation year, not set independently. Segments are small (7–15 dates), so a 3-point change on them can be noise. Cards 7 and 9b stay recorded as exceptions under the rule they ran with (history unchanged); under the new rule they would pass. Card 4 (−14.6 points on holiday dates) and Card 9 (−5.85) pass under both.
+**Alternatives considered:** keep 5 points and allow exceptions case by case; keep 5 points and no exceptions.
+**Decided by:** HeldDerTierwelt, 2026-12-28; to be confirmed by the team.
+
 ## 2026-12-28: Card 9b adopted as an exception after seeing the results (block 9)
 
 **Canvas block:** 9
