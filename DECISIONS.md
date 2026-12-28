@@ -11,6 +11,15 @@ Newest first. One entry per decision taken at a stop point.
 **Decided by:** <names>
 -->
 
+## 2026-12-28: Card 9 — calendar-only days around holidays, segment rule (block 6, 9)
+
+**Canvas block:** 6, 9
+**Decision:** Card 9 adds three yes/no columns to combined 07, built from the calendar only: day before a usually closed public holiday, first day after one, and bridge day (Monday before a Tuesday holiday, Friday after a Thursday holiday). "Usually closed" is a fixed list from the training years: Christmas Day, Second Day of Christmas, New Year's Day, Good Friday, Labor Day (no sales in at least 3 of 4 training years). Unplanned closures are not used. Days that already have a holiday day type (Christmas Eve, New Year's Eve) stay 0. Decision rule changed before running from standard to the **segment rule**: MAPE on the days with any of the three flags at least 5 points lower than combined 07, overall at most 0.2 points worse.
+**Reason:** Unplanned closures (e.g. 2016-07-07, 2017-10-23) are not known in advance and there is no list for the Kaggle year, so using them would be leakage. The flags cover only 9 validation dates (47 rows, ~3 %); with the standard rule the error on those days would have to fall by about 17 points, which no realistic change achieves. Cards 4 and 7 use the segment rule for rare days for the same reason.
+**Alternatives considered:** including unplanned closures (leakage); deciding "closed" from the actual sales of each year (not known for the Kaggle year); the standard rule.
+**Limits:** Whit Monday 2018 and Reformation Day 2017 were closed in the validation year but are not in the list. Labor Day 2016 (a Sunday) was open, so 2016-04-30 and 2016-05-02 are flagged although the shop did not close.
+**Decided by:** HeldDerTierwelt, 2026-12-28.
+
 ## 2026-12-28: New cards build on the current best model (block 9)
 
 **Canvas block:** 9
