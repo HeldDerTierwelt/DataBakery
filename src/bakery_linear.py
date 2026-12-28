@@ -18,6 +18,10 @@ gets the holiday day types from `bakery_holidays.day_type` as yes/no columns
 (open_holiday, easter_whit_sunday, christmas_eve, new_years_eve; normal day =
 reference). A column is used in a group only if that group sold on such a day
 in training (seasonal bread never sold on open holidays or Easter/Whit Sunday).
+
+With `school_holidays=True` (card 5, issues/05-school-holidays.md) each group's
+model also gets the yes/no column `school_holiday` from
+`bakery_school_holidays.school_holiday` (Schleswig-Holstein, KMK dates).
 """
 
 import numpy as np
@@ -28,6 +32,7 @@ from sklearn.linear_model import LinearRegression
 import bakery_baseline as bl
 import bakery_holidays as hol
 import bakery_prep as prep
+import bakery_school_holidays as school
 
 WEEKDAYS = bl.WEEKDAYS
 TREND_ORIGIN = pd.Timestamp("2013-07-01")
@@ -67,7 +72,8 @@ def feature_names(weekday: bool = True, trend: str = "linear", holidays: bool = 
 
 def make_features(rows: pd.DataFrame, weekday: bool = True, trend: str = "linear",
                   holidays: bool = False, *, kiel_week_dates: pd.Series | None = None,
-                  weekday_holiday_columns: list[str] | None = None) -> pd.DataFrame:
+                  weekday_holiday_columns: list[str] | None = None,
+                  school_holidays: bool = False) -> pd.DataFrame:
     """Feature table from the date only, same index as `rows`."""
     d = rows["Datum"]
     out = pd.DataFrame(index=rows.index)
@@ -85,6 +91,8 @@ def make_features(rows: pd.DataFrame, weekday: bool = True, trend: str = "linear
     features = out[feature_names(weekday, trend, holidays)].copy()
     if kiel_week_dates is not None:
         features["KielerWoche"] = d.isin(kiel_week_dates).astype(int)
+    if school_holidays:
+        features["school_holiday"] = school.school_holiday(d)
     if weekday_holiday_columns:
         _add_holiday_weekdays(features, d, weekday_holiday_columns)
     return features
@@ -98,7 +106,8 @@ def _new_model(log_target: bool):
 
 def fit(train: pd.DataFrame, weekday: bool = True, trend: str = "linear",
         log_target: bool = False, holidays: bool = False, *,
-        kiel_week_dates: pd.Series | None = None, weekday_holidays: bool = False) -> dict:
+        kiel_week_dates: pd.Series | None = None, weekday_holidays: bool = False,
+        school_holidays: bool = False) -> dict:
     """One linear regression per product group, fitted on the given rows.
 
     With holidays, a day-type column that is always 0 in a group's training rows
@@ -108,7 +117,8 @@ def fit(train: pd.DataFrame, weekday: bool = True, trend: str = "linear",
         raise ValueError("Weekday–holiday interactions require both main effects")
     models = {}
     for group, rows in train.groupby("Warengruppe"):
-        X = make_features(rows, weekday, trend, holidays, kiel_week_dates=kiel_week_dates)
+        X = make_features(rows, weekday, trend, holidays, kiel_week_dates=kiel_week_dates,
+                          school_holidays=school_holidays)
         if weekday_holidays:
             columns = _holiday_weekday_columns(rows["Datum"], X)
             _add_holiday_weekdays(X, rows["Datum"], columns)
@@ -132,8 +142,9 @@ def predict(models: dict, rows: pd.DataFrame, *, kiel_week_dates: pd.Series | No
     out = rows[[c for c in ["id", "Datum", "Warengruppe", "Umsatz"] if c in rows]].reset_index(drop=True)
     columns = sorted({name for model in models.values() for name in model.feature_names_in_
                       if name.startswith(HOLIDAY_WEEKDAY_PREFIX)})
+    uses_school = any("school_holiday" in model.feature_names_in_ for model in models.values())
     features = make_features(out, weekday, trend, holidays, kiel_week_dates=kiel_week_dates,
-                             weekday_holiday_columns=columns)
+                             weekday_holiday_columns=columns, school_holidays=uses_school)
     out["pred"] = float("nan")
     for group, idx in out.groupby("Warengruppe").groups.items():
         model = models[group]
@@ -143,20 +154,23 @@ def predict(models: dict, rows: pd.DataFrame, *, kiel_week_dates: pd.Series | No
 
 def validation_run(data: pd.DataFrame, weekday: bool = True, trend: str = "linear",
                    log_target: bool = False, holidays: bool = False, *,
-                   kiel_week_dates: pd.Series | None = None, weekday_holidays: bool = False):
+                   kiel_week_dates: pd.Series | None = None, weekday_holidays: bool = False,
+                   school_holidays: bool = False):
     """Fit on the training period; return (models, forecasts for every validation row)."""
     train, val = prep.split(data)
     models = fit(train, weekday, trend, log_target, holidays, kiel_week_dates=kiel_week_dates,
-                 weekday_holidays=weekday_holidays)
+                 weekday_holidays=weekday_holidays, school_holidays=school_holidays)
     return models, predict(models, val, kiel_week_dates=kiel_week_dates)
 
 
 def test_predictions(sales: pd.DataFrame, test: pd.DataFrame, weekday: bool = True,
                      trend: str = "linear", log_target: bool = False,
-                     holidays: bool = False, *, kiel_week_dates: pd.Series | None = None) -> pd.DataFrame:
+                     holidays: bool = False, *, kiel_week_dates: pd.Series | None = None,
+                     school_holidays: bool = False) -> pd.DataFrame:
     """Kaggle test year: same model, fitted on all sales up to the last sales date."""
     history = sales[sales["Datum"] <= bl.LAST_SALES_DATE]
-    models = fit(history, weekday, trend, log_target, holidays, kiel_week_dates=kiel_week_dates)
+    models = fit(history, weekday, trend, log_target, holidays, kiel_week_dates=kiel_week_dates,
+                 school_holidays=school_holidays)
     return predict(models, test, kiel_week_dates=kiel_week_dates)
 
 

@@ -14,6 +14,17 @@ One entry per run that counts. Never delete entries; mark superseded ones.
 **Commit:** <sha>
 -->
 
+## 2026-12-28: Card 5 School holidays Schleswig-Holstein (Alexander)
+**Change vs. previous best:** combined 07 plus one yes/no column `school_holiday` per product-group model (first card under the new way of working, DECISIONS 2026-12-28). Everything else unchanged.
+**Data / features:** official KMK holiday tables 2012/13 – 2018/19, transcribed into `data/school_holidays_sh.csv` (autumn, Christmas, Easter, summer, bridge day after Ascension; weekends inside a period count; movable days per school not included). Code: `src/bakery_school_holidays.py`, switch `school_holidays=True` in `src/bakery_linear.py`; notebook [3_Model/05_school_holidays.ipynb](../3_Model/05_school_holidays.ipynb). 330 of 1,462 training sales dates (22.6 %) and 97 of 357 validation sales dates (27.2 %) are school holidays.
+**Config / seed(s):** none (deterministic linear fits through July 2017).
+**Validation result:** MAPE **18.204 %** vs. combined 07 18.193 % (**+0.011 points**) and Card 1 22.042 %. MAE €31.31 vs. €31.47 (07).
+**By segment (MAPE, 07 → 05):** Bread 18.09 → 18.01 · Rolls 13.02 → 12.91 · Croissants 18.10 → 18.42 · Confectionery 23.20 → 23.15 · Cakes 13.64 → 13.74 · Seasonal bread 49.47 → 48.73 (56 rows) | school holiday days 19.07 → 19.76 (490 rows) · other days 17.87 → 17.64 (1,351 rows). Learned school holiday effect (from training): Bread +10 %, Rolls +22 %, Croissants +24 %, Confectionery +1 %, Cakes +7 %, Seasonal bread −26 %. On validation holiday days the forecasts got worse, so the training effect did not carry over to 2017/18 as a whole.
+**Checks:** 156 passing: K21a–c (holiday dates complete, matched to the KMK tables for 2017/18 and 2018/19, day counts 102 / 99 counted by hand, boundary days, date only), K11 (exactly 07 inputs + `school_holiday`), K9 (training only), K10d, K17/K25 (saved Kaggle file). Before the run, K10d and K25 were red (no result, no file).
+**Kaggle file:** `3_Model/output/card_05/school_holidays_submission.csv`, 1,830 rows; not uploaded.
+**Verdict:** Forecast: **reject** by the standard rule (overall +0.01 instead of ≤ −0.5 points; guardrail Bread/Rolls/Cakes passed). Retain combined 07. Finding: recommend accept, pending team review: one yes/no school holiday column adds nothing to combined 07 on this validation year. It does not show that school holidays have no effect on revenue: month and Kiel Week already cover much of the summer, and one validation year is a single case.
+**Commit:** the commit "Card 5: school holidays" (sha in `git log`).
+
 ## 2026-12-27: Week 6 reruns on Card 02
 
 Deterministic per-group linear fits through July 2017. Same 1,841 validation rows through July 2018. Card 01: 22.042%; 02: 19.875%; incumbent combined 07: 18.193%. Differences in percentage points, negative is better.

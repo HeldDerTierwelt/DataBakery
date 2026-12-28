@@ -153,7 +153,7 @@ Rules: **standard** = overall MAPE ≥ 0.5 points lower, groups 1/2/5 at most 1 
 | 3 | [Log target](issues/03-log-target.md) | standard | 2b | adopted (MAPE 18.73 %) |
 | 4 | [Holiday day type × group (H3)](issues/04-holidays.md) | segment | 3 | adopted (MAPE 18.26 %; holiday dates 27.1 vs. 41.7 %) |
 | 4b | [Product group × weekday × holiday (H4)](issues/04b-weekday-holiday-interactions.md) | standard | 7 | not adopted (18.26% vs. 18.19%; active on one validation date) |
-| 5 | [School holidays SH](issues/05-school-holidays.md) | standard | 3 | open |
+| 5 | [School holidays SH](issues/05-school-holidays.md) | standard | 7 | not adopted (18.20 % vs. 18.19 % for 07; school holiday days worse) |
 | 6 | [Weather (upper bound)](issues/06-weather.md) | standard | 3 | open |
 | 7 | [Kiel Week (H2), Zhouling](issues/07-kiel-week.md) | segment | 4 | current best by Zhouling's exception; original rule missed (Kiel Week −3.43 points, overall −0.06 points) |
 | 8 | [Smooth seasonality instead of month](issues/08-smooth-season.md) | standard | 3 | open |
