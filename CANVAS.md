@@ -158,6 +158,7 @@ Rules: **standard** = overall MAPE ≥ 0.5 points lower, groups 1/2/5 at most 1 
 | 7 | [Kiel Week (H2), Zhouling](issues/07-kiel-week.md) | segment | 4 | adopted by Zhouling's exception; original rule missed (Kiel Week −3.43 points, overall −0.06 points); basis of Card 9 |
 | 8 | [Smooth seasonality instead of month](issues/08-smooth-season.md) | standard | 3 | open |
 | 9 | [Days around holidays](issues/09-days-around-holidays.md) | segment | 7 | **adopted, current best** (MAPE 17.97 %; flagged days 24.13 vs. 29.98 %, 9 dates) |
+| 9b | [Two days before closed holidays, between the years](issues/09b-two-days-before-between-years.md) | segment | 9 | not adopted (flagged days −3.29 points, needed −5; overall 17.79 % vs. 17.97 %, 7 dates) |
 | 10 | [Combine adopted changes](issues/10-combine.md) | not worse than best single | 4–9 | open |
 | 11 | [Gradient boosting on residuals](issues/11-boosting-residuals.md) | standard | 10 | open |
 | 12 | [Tune the boosting](issues/12-tuning.md) | standard | 11 | open |

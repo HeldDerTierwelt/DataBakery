@@ -14,6 +14,19 @@ One entry per run that counts. Never delete entries; mark superseded ones.
 **Commit:** <sha>
 -->
 
+## 2026-12-28: Card 9b Two days before closed holidays and "between the years" (Alexander)
+**Change vs. previous best:** Card 9 plus two yes/no columns: `two_days_before_closed_holiday` and `between_years` (27–30 Dec). Chosen from a training-years-only analysis (DECISIONS 2026-12-28, Card 9b); window sizes were not tried on validation.
+**Data / features:** calendar only. Code: `src/bakery_days_around.py` (`extended=True`), `days_around="extended"` in `src/bakery_linear.py`; notebook [3_Model/09b_two_days_before_between_years.ipynb](../3_Model/09b_two_days_before_between_years.ipynb). Flagged sales dates, training / validation: two days before 16 / 4, between the years 15 / 4; 7 validation dates in all (30.12.2017 has both), 37 rows.
+**Config / seed(s):** none (deterministic linear fits through July 2017).
+**Validation result:** MAPE **17.788 %** vs. Card 9 17.970 % (−0.182 points), combined 07 18.193 %, Card 1 22.042 %. MAE €30.53 vs. €30.91 (Card 9).
+**Segment (rule):** newly flagged days 23.13 → **19.83 %** (**−3.29 points**, 37 rows); of these: between the years 24.29 → 17.85 (21 rows), two days before 24.02 → 22.23 (21 rows). Other days 17.87 → 17.75.
+**By group (MAPE, 9 → 9b):** Bread 18.03 → 17.79 · Rolls 12.51 → 12.19 · Croissants 18.16 → 18.06 · Confectionery 23.13 → 23.16 · Cakes 13.40 → 13.07 · Seasonal bread 47.47 → 47.53. December/holiday segment 19.70 → 18.79.
+**Learned effects (training):** two days before Bread +33 %, Rolls +28 %, Cakes +24 %; between the years Croissants +48 %, Rolls +36 %, Cakes +29 %, Bread +15 %.
+**Checks:** 174 passing (K27b examples and validation counts 4 / 4 by hand, card 9 columns unchanged by the extension, K27c, K11, K9, K10d, K17/K25). Before the run, K10d and K25 were red.
+**Kaggle file:** `3_Model/output/card_09b/two_days_before_between_years_submission.csv`, 1,830 rows; not uploaded.
+**Verdict:** Forecast: **reject** by the segment rule set before running (−3.29 instead of ≤ −5 points on the flagged days); keep Card 9. Note for the team: every large group and the overall MAPE improved slightly (−0.18 points), and "between the years" alone improved by 6.4 points on 4 dates. Adopting it anyway would be an exception after seeing the results, as with Card 7; that is a team decision, not taken here. Finding: recommend accept, pending team review. 7 validation dates only.
+**Commit:** the commit "Card 9b: two days before closed holidays and between the years" (sha in `git log`).
+
 ## 2026-12-28: Card 9 Days around holidays (Alexander)
 **Change vs. previous best:** combined 07 plus three yes/no columns per product-group model: `before_closed_holiday`, `after_closed_holiday`, `bridge_day` (DECISIONS 2026-12-28, Card 9). A column that never occurs in a group's training rows is left out (seasonal bread has no `before_closed_holiday`). Everything else unchanged.
 **Data / features:** calendar only: `holidays` package (SH) plus a fixed list of usually closed holidays from the training years (Christmas Day, Second Day of Christmas, New Year's Day, Good Friday, Labor Day). No unplanned closures. Code: `src/bakery_days_around.py`, switch `days_around=True` in `src/bakery_linear.py`; notebook [3_Model/09_days_around_holidays.ipynb](../3_Model/09_days_around_holidays.ipynb). Flagged sales dates, training / validation: before 7 / 2, after 16 / 4, bridge 8 / 4; 9 validation dates in all (30.04.2018 is both "before" and "bridge"), 47 rows.

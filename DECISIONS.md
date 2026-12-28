@@ -11,6 +11,15 @@ Newest first. One entry per decision taken at a stop point.
 **Decided by:** <names>
 -->
 
+## 2026-12-28: Card 9b — two days before closed holidays and "between the years" (block 9)
+
+**Canvas block:** 9
+**Decision:** Card 9b adds two yes/no columns to Card 9 (current best): `two_days_before_closed_holiday` (the day two days before a usually closed public holiday, if neither that day nor the next is closed and the day has no holiday day type: e.g. Wednesday before Good Friday, 29 April, 23 and 30 December) and `between_years` (27–30 December). Judged against Card 9 with the **segment rule**: MAPE on days with either new flag at least 5 points lower, overall at most 0.2 points worse.
+**Reason:** A descriptive look at the **training years only** (2013-07 – 2017-07; revenue vs. median of the same group and weekday within ±4 weeks, holidays and Kiel Week excluded) showed higher revenue two days before a closed holiday (median Bread +48 %, Rolls +38 %, Croissants +31 %, Cakes +18 %; 16 dates), but three days before only slightly (+3 to +16 %). Two to three days after a closed holiday were raised only after Christmas (28–29 Dec, +22 to +42 %), not after Easter or Labor Day. The columns were chosen from this training analysis, not by trying window sizes on the validation year.
+**Alternatives considered:** windows of 2 or 3 days on both sides, picked by validation MAPE (tuning on validation); a 3-day "before" window (weak in training); a general Christmas-season column (open idea in docs/feature-candidates.md).
+**Limits:** 7–16 training dates per offset; part of the December effect may be the Christmas season in general.
+**Decided by:** HeldDerTierwelt, 2026-12-28, before running.
+
 ## 2026-12-28: Card 9 — calendar-only days around holidays, segment rule (block 6, 9)
 
 **Canvas block:** 6, 9

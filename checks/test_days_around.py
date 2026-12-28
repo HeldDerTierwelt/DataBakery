@@ -138,3 +138,74 @@ def test_k25_card9_submission(sales, kiwo):
     test = bl.load_kaggle_test()
     fresh = lin.test_predictions(sales, test, kiel_week_dates=kiwo["Datum"], days_around=True, **SETTINGS_07)
     inv.check_saved_submission(SUBMISSION, fresh, test)
+
+
+# --- Card 9b: two days before closed holidays and "between the years" ------------
+
+SUBMISSION_9B = SUBMISSION.parent.parent / "card_09b" / "two_days_before_between_years_submission.csv"
+LOGGED_MAPE_9B = 17.79  # experiments/LOG.md, 2026-12-28 Card 9b
+
+EXAMPLES_9B = {
+    "two_days_before_closed_holiday": {
+        "yes": ["2017-12-23", "2017-12-30", "2018-03-28", "2018-04-29", "2019-04-17"],
+        "no": ["2017-12-22", "2017-12-24", "2018-03-27", "2018-03-29", "2018-05-19"],  # 3 days before; own type; 1 day before; Whit Monday
+    },
+    "between_years": {
+        "yes": ["2017-12-27", "2017-12-28", "2017-12-29", "2017-12-30"],
+        "no": ["2017-12-26", "2017-12-31", "2018-01-02", "2018-11-28"],
+    },
+}
+# Validation sales dates, by hand: two days before 23.12., 30.12.2017, 28.03., 29.04.2018 | between 27.-30.12.2017
+VALIDATION_DATES_9B = {"two_days_before_closed_holiday": 4, "between_years": 4}
+
+
+@pytest.mark.parametrize("column", around.EXTENDED_COLUMNS)
+def test_k27b_examples_9b(column):
+    yes, no = EXAMPLES_9B[column]["yes"], EXAMPLES_9B[column]["no"]
+    flags = lambda dates: around.features(pd.Series(pd.to_datetime(dates)), extended=True)[column].tolist()
+    assert flags(yes) == [1] * len(yes), f"{column}: expected 1 on {yes}"
+    assert flags(no) == [0] * len(no), f"{column}: expected 0 on {no}"
+
+
+def test_k27b_validation_counts_9b(sales):
+    val_dates = sales.loc[sales["Datum"].between(inv.VAL_FIRST, inv.VAL_LAST), "Datum"].drop_duplicates()
+    flags = around.features(val_dates, extended=True)
+    assert flags[around.EXTENDED_COLUMNS].sum().to_dict() == VALIDATION_DATES_9B
+    assert flags[around.COLUMNS].equals(_features(val_dates)), "Extension changed the card 9 columns"
+
+
+def test_k27c_date_only_9b(joined):
+    inv.check_holiday_feature_date_only(lambda rows: around.features(rows["Datum"], extended=True), joined)
+
+
+def test_card9b_adds_only_two_columns(joined, kiwo):
+    dates = kiwo["Datum"]
+    reference, reference_pred = lin.validation_run(joined, kiel_week_dates=dates, days_around=True, **SETTINGS_07)
+    models, pred = lin.validation_run(joined, kiel_week_dates=dates, days_around="extended", **SETTINGS_07)
+    train = prep.split(joined)[0]
+    for group, model in reference.items():
+        flags = around.features(train.loc[train["Warengruppe"] == group, "Datum"], extended=True)
+        present = [c for c in around.EXTENDED_COLUMNS if flags[c].sum() > 0]
+        inv.check_model_inputs({group: models[group]}, [*model.feature_names_in_, *present])
+    keys = ["Datum", "Warengruppe", "Umsatz"]
+    pd.testing.assert_frame_equal(pred[keys], reference_pred[keys])
+    inv.check_forecast_scale(pred, train)
+    inv.check_model_training_only(
+        lambda data: lin.validation_run(data, kiel_week_dates=dates, days_around="extended", **SETTINGS_07), joined
+    )
+
+
+def test_k10d_card9b_mape_logged(joined, kiwo):
+    if LOGGED_MAPE_9B is None:
+        pytest.fail("Card 9b has no logged MAPE yet: run the notebook and set LOGGED_MAPE_9B from experiments/LOG.md")
+    data = prep.fill_weather_gaps(joined, prep.weather_fill_values(joined))
+    _, pred = lin.validation_run(data, kiel_week_dates=kiwo["Datum"], days_around="extended", **SETTINGS_07)
+    assert round(bl.mape(pred["Umsatz"], pred["pred"]), 2) == LOGGED_MAPE_9B
+
+
+def test_k25_card9b_submission(sales, kiwo):
+    if not bl.KAGGLE_TEST_FILE.exists():
+        pytest.skip("Local Kaggle test file missing")
+    test = bl.load_kaggle_test()
+    fresh = lin.test_predictions(sales, test, kiel_week_dates=kiwo["Datum"], days_around="extended", **SETTINGS_07)
+    inv.check_saved_submission(SUBMISSION_9B, fresh, test)
