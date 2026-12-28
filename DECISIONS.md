@@ -11,6 +11,14 @@ Newest first. One entry per decision taken at a stop point.
 **Decided by:** <names>
 -->
 
+## 2026-12-28: Card 8 — smooth season with 3 frequencies instead of month (block 9)
+
+**Canvas block:** 9
+**Decision:** Card 8 replaces the 11 month columns of Card 9b (current best) with 6 smooth season columns: sine and cosine of the position in the year for 3 frequencies (yearly, half-yearly, third-yearly). The position in the year is computed on a fixed non-leap calendar (29 February counts as 28 February), so the same calendar day has the same values in every year. Everything else unchanged. Judged against Card 9b with the **standard rule** (overall MAPE at least 0.5 points lower, none of Bread, Rolls, Cakes more than 1 point worse), Card 1 alongside.
+**Reason:** The change acts on every day, not on a small segment, so the standard rule fits. The number of frequencies is fixed before running (the card allowed 2–3); trying 2 and 3 on the validation year and keeping the better one would tune on validation.
+**Alternatives considered:** 2 frequencies; choosing the number by validation MAPE; keeping month and adding the curves on top.
+**Decided by:** HeldDerTierwelt, 2026-12-28, before running.
+
 ## 2026-12-28: Segment rule threshold lowered from 5 to 3 points (block 9)
 
 **Canvas block:** 9

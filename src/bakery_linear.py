@@ -29,6 +29,12 @@ model also gets the yes/no columns from `bakery_days_around.features`
 types, a column that is always 0 in a group's training rows is left out.
 With `days_around="extended"` (card 9b) the two columns
 two_days_before_closed_holiday and between_years are added as well.
+
+With `season="fourier3"` (card 8, issues/08-smooth-season.md) the 11 month
+columns are replaced by 6 smooth season columns: sine and cosine of the position
+in the year for 3 frequencies (season_sin_1, season_cos_1, ..., season_cos_3).
+The position is taken on a fixed non-leap calendar (29 February counts as
+28 February), so a calendar day has the same values in every year.
 """
 
 import numpy as np
@@ -48,6 +54,18 @@ LEVEL_STEP_DATE = pd.Timestamp("2015-07-01")
 TREND_COLUMNS = {"linear": ["trend"], "none": [], "step_2015": ["level_2015"]}
 HOLIDAY_COLUMNS = hol.DAY_TYPES[1:]  # "normal" is the reference
 HOLIDAY_WEEKDAY_PREFIX = "holiday_weekday__"
+SEASON_FREQUENCIES = 3
+SEASON_COLUMNS = {
+    "month": [f"month_{m}" for m in range(2, 13)],  # January is the reference
+    "fourier3": [f"season_{f}_{k}" for k in range(1, SEASON_FREQUENCIES + 1) for f in ("sin", "cos")],
+}
+
+
+def year_position(dates: pd.Series) -> pd.Series:
+    """Position in the year between 0 and 1 on a fixed non-leap calendar (1 Jan = 0)."""
+    day = dates.dt.day.where(~((dates.dt.month == 2) & (dates.dt.day == 29)), 28)
+    fixed = pd.to_datetime(pd.DataFrame({"year": 2001, "month": dates.dt.month, "day": day}))
+    return pd.Series((fixed.dt.dayofyear.to_numpy() - 1) / 365, index=dates.index)
 
 
 def _holiday_weekday_columns(dates: pd.Series, features: pd.DataFrame) -> list[str]:
@@ -71,17 +89,19 @@ def _add_holiday_weekdays(features: pd.DataFrame, dates: pd.Series, columns) -> 
         features[name] = (features[holiday].eq(1) & weekdays.eq(day)).astype(int)
 
 
-def feature_names(weekday: bool = True, trend: str = "linear", holidays: bool = False) -> list[str]:
+def feature_names(weekday: bool = True, trend: str = "linear", holidays: bool = False,
+                  season: str = "month") -> list[str]:
     """All candidate columns; with holidays a group may drop columns it never saw (see `fit`)."""
     names = [f"weekday_{d}" for d in WEEKDAYS[1:]] if weekday else []
-    names = names + [f"month_{m}" for m in range(2, 13)] + TREND_COLUMNS[trend]
+    names = names + SEASON_COLUMNS[season] + TREND_COLUMNS[trend]
     return names + (HOLIDAY_COLUMNS if holidays else [])
 
 
 def make_features(rows: pd.DataFrame, weekday: bool = True, trend: str = "linear",
                   holidays: bool = False, *, kiel_week_dates: pd.Series | None = None,
                   weekday_holiday_columns: list[str] | None = None,
-                  school_holidays: bool = False, days_around: bool | str = False) -> pd.DataFrame:
+                  school_holidays: bool = False, days_around: bool | str = False,
+                  season: str = "month") -> pd.DataFrame:
     """Feature table from the date only, same index as `rows`."""
     d = rows["Datum"]
     out = pd.DataFrame(index=rows.index)
@@ -90,13 +110,18 @@ def make_features(rows: pd.DataFrame, weekday: bool = True, trend: str = "linear
             out[f"weekday_{day}"] = (d.dt.day_name() == day).astype(int)
     for m in range(2, 13):
         out[f"month_{m}"] = (d.dt.month == m).astype(int)
+    if season == "fourier3":
+        angle = 2 * np.pi * year_position(d)
+        for k in range(1, SEASON_FREQUENCIES + 1):
+            out[f"season_sin_{k}"] = np.sin(k * angle)
+            out[f"season_cos_{k}"] = np.cos(k * angle)
     out["trend"] = (d - TREND_ORIGIN).dt.days / 365.25
     out["level_2015"] = (d >= LEVEL_STEP_DATE).astype(int)
     if holidays:
         types = hol.day_type(d).to_numpy()
         for t in HOLIDAY_COLUMNS:
             out[t] = (types == t).astype(int)
-    features = out[feature_names(weekday, trend, holidays)].copy()
+    features = out[feature_names(weekday, trend, holidays, season)].copy()
     if kiel_week_dates is not None:
         features["KielerWoche"] = d.isin(kiel_week_dates).astype(int)
     if school_holidays:
@@ -119,7 +144,8 @@ def _new_model(log_target: bool):
 def fit(train: pd.DataFrame, weekday: bool = True, trend: str = "linear",
         log_target: bool = False, holidays: bool = False, *,
         kiel_week_dates: pd.Series | None = None, weekday_holidays: bool = False,
-        school_holidays: bool = False, days_around: bool | str = False) -> dict:
+        school_holidays: bool = False, days_around: bool | str = False,
+        season: str = "month") -> dict:
     """One linear regression per product group, fitted on the given rows.
 
     With holidays, a day-type column that is always 0 in a group's training rows
@@ -130,7 +156,7 @@ def fit(train: pd.DataFrame, weekday: bool = True, trend: str = "linear",
     models = {}
     for group, rows in train.groupby("Warengruppe"):
         X = make_features(rows, weekday, trend, holidays, kiel_week_dates=kiel_week_dates,
-                          school_holidays=school_holidays, days_around=days_around)
+                          school_holidays=school_holidays, days_around=days_around, season=season)
         if weekday_holidays:
             columns = _holiday_weekday_columns(rows["Datum"], X)
             _add_holiday_weekdays(X, rows["Datum"], columns)
@@ -140,18 +166,19 @@ def fit(train: pd.DataFrame, weekday: bool = True, trend: str = "linear",
     return models
 
 
-def _settings(models: dict) -> tuple[bool, str, bool]:
-    """Read weekday, trend and holiday setting back from the fitted models' feature names."""
+def _settings(models: dict) -> tuple[bool, str, bool, str]:
+    """Read weekday, trend, holiday and season setting back from the fitted models' feature names."""
     names = {n for m in models.values() for n in m.feature_names_in_}
     weekday = any(n.startswith("weekday_") for n in names)
     trend = next(t for t, cols in TREND_COLUMNS.items() if set(cols) == names & {"trend", "level_2015"})
     holidays = bool(names & set(HOLIDAY_COLUMNS))
-    return weekday, trend, holidays
+    season = next(s for s, cols in SEASON_COLUMNS.items() if set(cols) <= names)
+    return weekday, trend, holidays, season
 
 
 def predict(models: dict, rows: pd.DataFrame, *, kiel_week_dates: pd.Series | None = None) -> pd.DataFrame:
     """Forecast `pred` for each row with its group's model. Same order as `rows`."""
-    weekday, trend, holidays = _settings(models)
+    weekday, trend, holidays, season = _settings(models)
     out = rows[[c for c in ["id", "Datum", "Warengruppe", "Umsatz"] if c in rows]].reset_index(drop=True)
     columns = sorted({name for model in models.values() for name in model.feature_names_in_
                       if name.startswith(HOLIDAY_WEEKDAY_PREFIX)})
@@ -159,7 +186,7 @@ def predict(models: dict, rows: pd.DataFrame, *, kiel_week_dates: pd.Series | No
     features = make_features(out, weekday, trend, holidays, kiel_week_dates=kiel_week_dates,
                              weekday_holiday_columns=columns, school_holidays="school_holiday" in names,
                              days_around="extended" if names & set(around.EXTENDED_COLUMNS)
-                             else bool(names & set(around.COLUMNS)))
+                             else bool(names & set(around.COLUMNS)), season=season)
     out["pred"] = float("nan")
     for group, idx in out.groupby("Warengruppe").groups.items():
         model = models[group]
@@ -170,23 +197,25 @@ def predict(models: dict, rows: pd.DataFrame, *, kiel_week_dates: pd.Series | No
 def validation_run(data: pd.DataFrame, weekday: bool = True, trend: str = "linear",
                    log_target: bool = False, holidays: bool = False, *,
                    kiel_week_dates: pd.Series | None = None, weekday_holidays: bool = False,
-                   school_holidays: bool = False, days_around: bool | str = False):
+                   school_holidays: bool = False, days_around: bool | str = False,
+                   season: str = "month"):
     """Fit on the training period; return (models, forecasts for every validation row)."""
     train, val = prep.split(data)
     models = fit(train, weekday, trend, log_target, holidays, kiel_week_dates=kiel_week_dates,
                  weekday_holidays=weekday_holidays, school_holidays=school_holidays,
-                 days_around=days_around)
+                 days_around=days_around, season=season)
     return models, predict(models, val, kiel_week_dates=kiel_week_dates)
 
 
 def test_predictions(sales: pd.DataFrame, test: pd.DataFrame, weekday: bool = True,
                      trend: str = "linear", log_target: bool = False,
                      holidays: bool = False, *, kiel_week_dates: pd.Series | None = None,
-                     school_holidays: bool = False, days_around: bool | str = False) -> pd.DataFrame:
+                     school_holidays: bool = False, days_around: bool | str = False,
+                     season: str = "month") -> pd.DataFrame:
     """Kaggle test year: same model, fitted on all sales up to the last sales date."""
     history = sales[sales["Datum"] <= bl.LAST_SALES_DATE]
     models = fit(history, weekday, trend, log_target, holidays, kiel_week_dates=kiel_week_dates,
-                 school_holidays=school_holidays, days_around=days_around)
+                 school_holidays=school_holidays, days_around=days_around, season=season)
     return predict(models, test, kiel_week_dates=kiel_week_dates)
 
 

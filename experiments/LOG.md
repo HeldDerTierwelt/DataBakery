@@ -14,6 +14,19 @@ One entry per run that counts. Never delete entries; mark superseded ones.
 **Commit:** <sha>
 -->
 
+## 2026-12-28: Card 8 Smooth season instead of month (Alexander)
+**Change vs. previous best:** Card 9b with the 11 month columns replaced by 6 smooth season columns (sine and cosine of the position in the year, 3 frequencies, fixed before running; DECISIONS 2026-12-28, Card 8). Everything else unchanged.
+**Data / features:** calendar only; position in the year on a fixed non-leap calendar. Code: `season="fourier3"` in `src/bakery_linear.py`; notebook [3_Model/08_smooth_season.ipynb](../3_Model/08_smooth_season.ipynb).
+**Config / seed(s):** none (deterministic linear fits through July 2017).
+**Validation result:** MAPE **17.300 %** vs. Card 9b 17.788 % (**−0.488 points**), combined 07 18.193 %, Card 1 22.042 %. MAE €30.13 vs. €30.54 (9b).
+**By group (MAPE, 9b → 8):** Bread 17.79 → 17.65 · Rolls 12.19 → 12.43 · Croissants 18.06 → 18.32 · Confectionery 23.16 → 21.76 · Cakes 13.07 → 13.24 · **Seasonal bread 47.53 → 37.13** (56 rows). About two thirds of the overall gain comes from seasonal bread (−10.4 points on 3 % of rows); Rolls, Croissants and Cakes got slightly worse.
+**By month (9b → 8):** largest gains Feb −3.97, Aug −2.43, Nov −2.81 points; largest losses Sep +2.98, Jun +0.92, Oct +0.83. Winter −1.04, summer +0.08.
+**Season shape:** the smooth curve follows the summer peak and the November/December rise of seasonal bread more gradually than the month steps; for seasonal bread it predicts near zero outside its selling season, where there are no rows.
+**Checks:** 181 passing: K28a (same calendar day same values, 29 Feb = 28 Feb, date only), K28b (fixed values by hand), K11 (month columns replaced by season columns in place, nothing else changed), K9, K10d, K17/K25. Before the run, K10d and K25 were red.
+**Kaggle file:** `3_Model/output/card_08/smooth_season_submission.csv`, 1,830 rows; not uploaded.
+**Verdict:** Forecast: **reject** by the standard rule set before running (−0.488 instead of ≤ −0.5 points overall; guardrail Bread/Rolls/Cakes passed). Keep Card 9b. Finding: recommend accept, pending team review: on this validation year the smooth curve helps seasonal bread and confectionery, but not the three large groups. Note for the team: the miss is 0.012 points; adopting it anyway would again be an exception after seeing the results.
+**Commit:** the commit "Card 8: smooth season" (sha in `git log`).
+
 ## 2026-12-28: Card 9b Two days before closed holidays and "between the years" (Alexander)
 **Change vs. previous best:** Card 9 plus two yes/no columns: `two_days_before_closed_holiday` and `between_years` (27–30 Dec). Chosen from a training-years-only analysis (DECISIONS 2026-12-28, Card 9b); window sizes were not tried on validation.
 **Data / features:** calendar only. Code: `src/bakery_days_around.py` (`extended=True`), `days_around="extended"` in `src/bakery_linear.py`; notebook [3_Model/09b_two_days_before_between_years.ipynb](../3_Model/09b_two_days_before_between_years.ipynb). Flagged sales dates, training / validation: two days before 16 / 4, between the years 15 / 4; 7 validation dates in all (30.12.2017 has both), 37 rows.

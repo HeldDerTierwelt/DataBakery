@@ -156,7 +156,7 @@ Rules: **standard** = overall MAPE ≥ 0.5 points lower, groups 1/2/5 at most 1 
 | 5 | [School holidays SH](issues/05-school-holidays.md) | standard | 7 | not adopted (18.20 % vs. 18.19 % for 07; school holiday days worse) |
 | 6 | [Weather (upper bound)](issues/06-weather.md) | standard | 3 | open |
 | 7 | [Kiel Week (H2), Zhouling](issues/07-kiel-week.md) | segment | 4 | adopted by Zhouling's exception; original rule missed (Kiel Week −3.43 points, overall −0.06 points); basis of Card 9 |
-| 8 | [Smooth seasonality instead of month](issues/08-smooth-season.md) | standard | 3 | open |
+| 8 | [Smooth season instead of month](issues/08-smooth-season.md) | standard | 9b | not adopted (17.30 % vs. 17.79 %: −0.488 points, needed −0.5; gain mostly seasonal bread) |
 | 9 | [Days around holidays](issues/09-days-around-holidays.md) | segment | 7 | adopted (MAPE 17.97 %; flagged days 24.13 vs. 29.98 %, 9 dates); basis of Card 9b |
 | 9b | [Two days before closed holidays, between the years](issues/09b-two-days-before-between-years.md) | segment | 9 | **adopted as exception, current best** (MAPE 17.79 %; rule missed: flagged days −3.29 points, needed −5; with Card 9 vs. 07: −5.10 points) |
 | 10 | [Combine adopted changes](issues/10-combine.md) | not worse than best single | 4–9 | open |
