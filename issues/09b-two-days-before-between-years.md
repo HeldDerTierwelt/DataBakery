@@ -1,6 +1,6 @@
 # Card 9b: Two days before closed holidays and "between the years" — Alexander Goy
 
-**Labels:** experiment · **Stage:** `3_Model` · **Status:** run; not adopted under the segment rule (flagged days −3.29 points, needed −5)
+**Labels:** experiment · **Stage:** `3_Model` · **Status:** run; rule missed (−3.29 points, needed −5), adopted as an exception 2026-12-28, current best model
 
 **Notebook:** [09b_two_days_before_between_years.ipynb](../3_Model/09b_two_days_before_between_years.ipynb)
 
@@ -28,3 +28,5 @@ All cards: no feature uses recent sales (no lags), so every card also writes a K
 ## Result
 
 Newly flagged days (7 dates, 37 rows): MAPE 23.13 % → 19.83 % (−3.29 points, needed −5). Overall 17.97 % → 17.79 % (−0.18 points); Bread, Rolls and Cakes each slightly better. "Between the years" alone: 24.29 → 17.85 % (4 dates). **Forecast: reject by the rule set before running; keep Card 9.** Adopting it anyway would be an exception after seeing the results (as with Card 7) and is left to the team. Finding: recommend accept, pending team review. See the [experiment log](../experiments/LOG.md).
+
+**Update 2026-12-28:** adopted as an exception by HeldDerTierwelt, to be confirmed by the team (DECISIONS 2026-12-28). Had the columns been part of Card 9, the combined change would have passed the segment rule against combined 07 (−5.10 points on 15 dates); this comparison was chosen after seeing the result.

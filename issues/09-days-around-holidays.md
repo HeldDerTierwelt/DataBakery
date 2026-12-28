@@ -1,6 +1,6 @@
 # Card 9: Days around holidays — Alexander Goy
 
-**Labels:** experiment · **Stage:** `3_Model` · **Status:** run; adopted by the segment rule, current best model
+**Labels:** experiment · **Stage:** `3_Model` · **Status:** run; adopted by the segment rule; extended by Card 9b (current best)
 
 **Notebook:** [09_days_around_holidays.ipynb](../3_Model/09_days_around_holidays.ipynb)
 

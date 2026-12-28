@@ -11,6 +11,15 @@ Newest first. One entry per decision taken at a stop point.
 **Decided by:** <names>
 -->
 
+## 2026-12-28: Card 9b adopted as an exception after seeing the results (block 9)
+
+**Canvas block:** 9
+**Decision:** Adopt Card 9b (Card 9 plus `two_days_before_closed_holiday` and `between_years`) as the current best model, validation MAPE 17.79 %, although it missed its own segment rule against Card 9 (−3.29 instead of −5 points on the newly flagged days).
+**Reason:** The two columns were chosen from the training years only, not by trying variants on validation. Had they been part of Card 9 from the start, the combined change would have passed the segment rule against combined 07: all five columns' days (15 dates, 78 rows) 27.73 % → 22.63 % (−5.10 points), overall 18.19 % → 17.79 %. Against Card 9 the overall MAPE improved by 0.18 points and Bread, Rolls and Cakes each improved slightly.
+**Limits:** This comparison was chosen after the result of Card 9b was known, and it passes by only 0.10 points. Like Card 7, this is an exception to a rule set before running, not a pass. 15 validation dates in total.
+**Alternatives considered:** keep Card 9 (rule as set before running).
+**Decided by:** HeldDerTierwelt, 2026-12-28; to be confirmed by the team.
+
 ## 2026-12-28: Card 9b — two days before closed holidays and "between the years" (block 9)
 
 **Canvas block:** 9

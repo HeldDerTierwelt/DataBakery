@@ -25,6 +25,7 @@ One entry per run that counts. Never delete entries; mark superseded ones.
 **Checks:** 174 passing (K27b examples and validation counts 4 / 4 by hand, card 9 columns unchanged by the extension, K27c, K11, K9, K10d, K17/K25). Before the run, K10d and K25 were red.
 **Kaggle file:** `3_Model/output/card_09b/two_days_before_between_years_submission.csv`, 1,830 rows; not uploaded.
 **Verdict:** Forecast: **reject** by the segment rule set before running (−3.29 instead of ≤ −5 points on the flagged days); keep Card 9. Note for the team: every large group and the overall MAPE improved slightly (−0.18 points), and "between the years" alone improved by 6.4 points on 4 dates. Adopting it anyway would be an exception after seeing the results, as with Card 7; that is a team decision, not taken here. Finding: recommend accept, pending team review. 7 validation dates only.
+**Update 2026-12-28 (after the verdict above):** adopted as an **exception** by HeldDerTierwelt (DECISIONS 2026-12-28), to be confirmed by the team. Reason: had the two columns been part of Card 9, the combined change would have passed the segment rule against combined 07 (all five columns' days, 15 dates / 78 rows: 27.73 → 22.63 %, −5.10 points; overall 18.193 → 17.788 %). That comparison was chosen after seeing the result and passes by 0.10 points. Card 9b is the new best model (17.79 %).
 **Commit:** the commit "Card 9b: two days before closed holidays and between the years" (sha in `git log`).
 
 ## 2026-12-28: Card 9 Days around holidays (Alexander)

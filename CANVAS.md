@@ -140,10 +140,10 @@ Run with `uv run pytest checks`. Confirmed by the team on 2026-11-22.
 
 **Week 6 reruns (2026-12-27):** start from [02](issues/02-linear-regression-core.md), judge against combined 07, report 01 alongside. [W6-03](issues/W6-Alexander-log-target.md) · [W6-04](issues/W6-Alexander-holidays.md) · [W6-07](issues/W6-Zhouling-kiel-week.md) · [W6-04b](issues/W6-Zhouling-weekday-holidays.md). W6-03 is supplementary; W6-04b combines holiday terms and interactions. Forecast: reject all four and retain combined 07. Findings: accept W6-03, W6-04 and W6-07 as validation observations; drop W6-04b as an improvement. The numbered history below is unchanged.
 <!-- Experiment cards and their status; best result so far vs. baseline. Link experiments/LOG.md. -->
-Cards adopted 2026-12-06 (DECISIONS). Results: [experiments/LOG.md](experiments/LOG.md). Current best by observed overall validation MAPE: **Card 9 (combined 07 plus days around holidays), 17.97%** (adopted 2026-12-28 by the segment rule; combined 07: 18.19%; Card 4: 18.26%; baseline: 22.04%). Zhouling had chosen Card 7 as an exception after seeing the results; its original segment rule was not met. "Good enough" (block 4) is met on validation since card 3.
+Cards adopted 2026-12-06 (DECISIONS). Results: [experiments/LOG.md](experiments/LOG.md). Current best by observed overall validation MAPE: **Card 9b (Card 9 plus two days before closed holidays and between the years), 17.79%** (adopted 2026-12-28 as an exception, to be confirmed by the team; Card 9: 17.97%; combined 07: 18.19%; Card 4: 18.26%; baseline: 22.04%). Zhouling had chosen Card 7 as an exception after seeing the results; its original segment rule was not met. "Good enough" (block 4) is met on validation since card 3.
 Rules: **standard** = overall MAPE ≥ 0.5 points lower, groups 1/2/5 at most 1 point worse; **segment** = segment MAPE ≥ 5 points lower, overall at most 0.2 points worse.
 
-**Way of working from 2026-12-28 ([DECISIONS](DECISIONS.md)):** each new card adds one change to the **current best model** (now Card 9 = 2b + 3 + 4 + Kiel Week + days around holidays) and is judged against it by its rule. If adopted, it becomes the new best model. Card numbers are names, not an order; names describe the content. Card 10 is no longer a separate step. To be confirmed by the team.
+**Way of working from 2026-12-28 ([DECISIONS](DECISIONS.md)):** each new card adds one change to the **current best model** (now Card 9b = 2b + 3 + 4 + Kiel Week + days around holidays incl. two days before and between the years) and is judged against it by its rule. If adopted, it becomes the new best model. Card numbers are names, not an order; names describe the content. Card 10 is no longer a separate step. To be confirmed by the team.
 
 | # | Card | Rule | Blocked by | Status |
 |---|---|---|---|---|
@@ -157,8 +157,8 @@ Rules: **standard** = overall MAPE ≥ 0.5 points lower, groups 1/2/5 at most 1 
 | 6 | [Weather (upper bound)](issues/06-weather.md) | standard | 3 | open |
 | 7 | [Kiel Week (H2), Zhouling](issues/07-kiel-week.md) | segment | 4 | adopted by Zhouling's exception; original rule missed (Kiel Week −3.43 points, overall −0.06 points); basis of Card 9 |
 | 8 | [Smooth seasonality instead of month](issues/08-smooth-season.md) | standard | 3 | open |
-| 9 | [Days around holidays](issues/09-days-around-holidays.md) | segment | 7 | **adopted, current best** (MAPE 17.97 %; flagged days 24.13 vs. 29.98 %, 9 dates) |
-| 9b | [Two days before closed holidays, between the years](issues/09b-two-days-before-between-years.md) | segment | 9 | not adopted (flagged days −3.29 points, needed −5; overall 17.79 % vs. 17.97 %, 7 dates) |
+| 9 | [Days around holidays](issues/09-days-around-holidays.md) | segment | 7 | adopted (MAPE 17.97 %; flagged days 24.13 vs. 29.98 %, 9 dates); basis of Card 9b |
+| 9b | [Two days before closed holidays, between the years](issues/09b-two-days-before-between-years.md) | segment | 9 | **adopted as exception, current best** (MAPE 17.79 %; rule missed: flagged days −3.29 points, needed −5; with Card 9 vs. 07: −5.10 points) |
 | 10 | [Combine adopted changes](issues/10-combine.md) | not worse than best single | 4–9 | open |
 | 11 | [Gradient boosting on residuals](issues/11-boosting-residuals.md) | standard | 10 | open |
 | 12 | [Tune the boosting](issues/12-tuning.md) | standard | 11 | open |
