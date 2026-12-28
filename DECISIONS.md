@@ -11,6 +11,15 @@ Newest first. One entry per decision taken at a stop point.
 **Decided by:** <names>
 -->
 
+## 2026-12-28: New cards build on the current best model (block 9)
+
+**Canvas block:** 9
+**Decision:** From now on, each new card adds one change to the **current best model** (now combined 07 = 2b + 3 + 4 + Kiel Week) and is judged against it with the card's decision rule, Card 01 reported alongside. An adopted card becomes the new best model. Card numbers are names, not an order; cards may be done in any order. Card 10 ("combine adopted changes") is no longer needed as a separate step, because changes are combined one at a time. Card names and file names describe their content (e.g. `05_school_holidays`).
+**Reason:** The plan of 2026-12-06 tested cards 4–9 separately against Card 3 and combined them in Card 10. In practice Card 7 was built on Card 4, and the Week 6 reruns showed that a single change on 02 almost always loses to the combined model, which says little about the change. Adding to the best model answers the practical question: does this change improve the forecast we would actually use?
+**Alternatives considered:** keep the 2026-12-06 plan (each card against Card 3, combine in Card 10); the Week 6 course scheme (02 + one change, judged against the best model). Renaming Card 7 to Card 5 to match the order (rejected: numbers are names; 18 files on `main` and Zhouling's open Week 7 branch refer to Card 7).
+**Limits:** Later cards are judged against a stronger model, so the order of cards can affect which changes are adopted. Each comparison reuses the same validation year.
+**Decided by:** HeldDerTierwelt; to be confirmed by the team.
+
 ## 2026-12-27: Week 6 clarification and reruns (block 9)
 
 The [assignment](https://opencampus.gitbook.io/opencampus-machine-learning-program/courses/einfuehrung/week-06-baseline-and-linear-regression) separates the starting model (02) from the decision benchmark (best linear model so far). This corrects the interpretation in the December 14 note without changing the historical runs. Freeze combined 07 for this batch; include 01 and 02 on identical rows. Keep 02b as the original trend comparison.
